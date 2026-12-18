@@ -1,0 +1,27 @@
+# ChatAtlas changelog
+
+## Unreleased
+
+### Fixed
+
+- Show generated images outside collapsed tool logs and preserve image positions in multimodal replies.
+
+### Added
+
+- The `chatatlas` command opens the same archive as `chatgpt-archive`. Both commands remain available.
+
+- Codex tasks and search, activity and model statistics, backup storage history and exported model preferences.
+- Export file browser with JSON tree, table, field descriptions and raw text.
+- Conversation details, resolved model labels, matching-message navigation, pagination and a resizable sidebar.
+
+- In-chat source cards, entity details, local media previews, table copying and code wrapping.
+
+- Confirmed local deletion of chats and media with persistent reimport exclusions.
+
+- Local ZIP, folder and conversation JSON imports with progress and a native macOS folder picker.
+- Markdown conversations, original message trees, alternative branches and local Git history.
+- Incremental imports, content-addressed media storage and an import comparison report.
+- Full-text search, project navigation and optional local desktop metadata matching.
+- Offline conversation viewer with code highlighting, math, images and PDF previews.
+- Integrity checks and optional backups through a separately configured Restic repository.
+- Read-only demo with fictional conversations and a CLI entry point.

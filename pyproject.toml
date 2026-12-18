@@ -1,0 +1,40 @@
+[project]
+name = "chatatlas"
+version = "0.1.0"
+description = "ChatAtlas brings ChatGPT conversations and Codex sessions together in a searchable local archive with Markdown and Git history."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{name = "Yannic Fraebel"}]
+keywords = ["chatatlas", "codex", "chatgpt", "export", "markdown", "archive", "sqlite", "offline"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Operating System :: MacOS",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: System :: Archiving",
+]
+requires-python = ">=3.11"
+dependencies = [
+    "latex2mathml>=3.77,<4",
+    "markdown-it-py>=4.4,<5",
+    "pygments>=2.18,<3",
+]
+
+[project.scripts]
+chatatlas = "chatatlas.archive:main"
+chatgpt-archive = "chatatlas.archive:main"
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "B", "UP"]

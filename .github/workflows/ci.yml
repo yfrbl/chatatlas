@@ -1,0 +1,45 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        python: ["3.11", "3.14"]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: ${{ matrix.python }}
+      - run: uv sync --locked
+      - name: Check formatting and lint
+        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.14'
+        run: |
+          uvx ruff@0.17.8 format --check .
+          uvx ruff@0.17.8 check .
+      - run: uv run --locked python -m unittest discover -v
+      - name: Build and verify the installed wheel
+        run: |
+          uv build
+          uv venv "$RUNNER_TEMP/wheel-env"
+          uv pip install --python "$RUNNER_TEMP/wheel-env/bin/python" dist/*.whl
+          "$RUNNER_TEMP/wheel-env/bin/chatatlas" --version
+          "$RUNNER_TEMP/wheel-env/bin/chatgpt-archive" --version
+          "$RUNNER_TEMP/wheel-env/bin/python" -m chatatlas --help

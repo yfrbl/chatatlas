@@ -1,0 +1,17 @@
+name: Feature request
+description: Suggest an improvement to your archive workflow.
+title: "[Feature] "
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Describe your workflow using fictional examples. Keep your archive private.
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: How would you like it to work?
+    validations:
+      required: true

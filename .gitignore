@@ -1,0 +1,36 @@
+# Python, tooling and editors
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.ruff_cache/
+.pytest_cache/
+.coverage*
+htmlcov/
+.DS_Store
+.idea/
+.vscode/
+.env*
+*.pem
+*.key
+
+# Keep real exports, generated archives and local project maps out of Git.
+*.zip
+*.dat
+*.sqlite*
+*.db
+*.db-*
+*.bundle
+*.json
+*.jsonl
+chat.html
+/exports/
+/backups/
+/archive-data/
+/ChatGPT-Archiv/
+chats/
+objects/
+file-*
+file_*

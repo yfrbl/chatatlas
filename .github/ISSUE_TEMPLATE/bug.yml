@@ -1,0 +1,35 @@
+name: Bug report
+description: Reproduce an import, rendering or search problem with invented data.
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This report is public.** Never upload your export, archive, real messages, viewer link or unredacted logs. Use the demo or a synthetic example. For vulnerabilities see SECURITY.md.
+  - type: input
+    id: version
+    attributes:
+      label: App version, Python, OS and browser
+      placeholder: "0.1.0, Python 3.14, macOS, Chrome"
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Indicate the input type and include the smallest fictional example that fails.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and actual behavior
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: I removed personal data, local paths and session URLs.
+          required: true

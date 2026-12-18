@@ -1,0 +1,7 @@
+include README.md LICENSE CHANGELOG.md CONTRIBUTING.md SECURITY.md uv.lock
+include docs/README.de.md docs/usage.md
+include docs/images/archive-light.png docs/images/archive-dark.png
+include docs/images/overview.png docs/images/codex.png
+include docs/images/search.gif docs/images/history.gif
+include tests/__init__.py
+global-exclude *.py[cod] *.sqlite* *.dat *.zip .DS_Store
