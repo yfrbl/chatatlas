@@ -42,15 +42,10 @@ def desktop_projects(home):
 def sync_projects(manifest, ids, explicit, home=None):
     """Match only known chat IDs. Missing or ambiguous rows never erase links."""
     if os.environ.get("CHATGPT_ARCHIVE_APP_SYNC") == "0":
-        return tr(
-            "Lokaler App-Abgleich deaktiviert.", "Local project matching is disabled."
-        )
+        return tr("local_project_matching_is_disabled")
     if home is None:
         home = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex")
-    fallback = tr(
-        "App-Abgleich nicht verfügbar. Gespeicherte Zuordnungen bleiben erhalten.",
-        "Local app unavailable. Saved project assignments were kept.",
-    )
+    fallback = tr("local_app_unavailable_saved_project_assignments_were_k")
     try:
         if not (home / ".codex-global-state.sqlite").is_file():
             return fallback
@@ -76,10 +71,7 @@ def sync_projects(manifest, ids, explicit, home=None):
             if hits or projects.keys() & manifest["projects"].keys():
                 matched.append((projects, hits))
         if len(matched) != 1:
-            return tr(
-                "Kein eindeutiges App-Konto. Bisherige Zuordnungen bleiben erhalten.",
-                "No unique account match. Previous assignments were kept.",
-            )
+            return tr("no_unique_account_match_previous_assignments_were_kept")
         names, hits = matched[0]
         links = {
             cid: next(iter(pids))
@@ -92,6 +84,6 @@ def sync_projects(manifest, ids, explicit, home=None):
     manifest["projects"].update(names)
     manifest["membership"].update(links)
     return (
-        f"{tr('Lokale App', 'Local app')} · {len(names)} {tr('Projekte', 'Projects')} · {len(links)} {tr('eindeutige Chat-Zuordnungen', 'unique chat assignments')} · "
-        f"{changed} {tr('neu oder geändert. Der App-Cache kann unvollständig sein.', 'new or changed. The app cache may be incomplete.')}"
+        f"{tr('local_app')} · {len(names)} {tr('projects')} · {len(links)} {tr('unique_chat_assignments')} · "
+        f"{changed} {tr('new_or_changed_the_app_cache_may_be_incomplete')}"
     )

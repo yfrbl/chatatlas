@@ -34,3 +34,4 @@ chats/
 objects/
 file-*
 file_*
+!src/chatatlas/translations/*.json

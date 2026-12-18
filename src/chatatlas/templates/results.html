@@ -1,0 +1,8 @@
+<h1>{{ title }}</h1>
+<form class="filter{% if local %} local{% endif %}" {% if not local %}hx-boost="true"{% endif %}>
+  <input type="search" placeholder="{{ tr("search_chats") }} …" aria-label="{{ tr("search_chats") }}" name="q" value="{{ q }}">{{ icon("search") }}
+</form>
+<div class="list" hx-boost="true">
+  <small>{{ count_label(rows|length, "chat") }}</small>
+  {% for chat in rows %}{{ row(chat,true) }}{% else %}<p>{{ tr("no_matching_chats_in_this_backup") }}</p>{% endfor %}
+</div>

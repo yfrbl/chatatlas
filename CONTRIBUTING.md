@@ -41,3 +41,10 @@ CI runs on macOS and Linux with Python 3.11 and 3.14. It also installs the wheel
 | `demo.py` | Fictional sample archive |
 
 Please read the [security policy](SECURITY.md) before reporting a vulnerability. Contributions are licensed under the [MIT License](LICENSE).
+
+## Viewer architecture
+
+- `viewer.create_app` builds an isolated Flask app for one archive. Use the CLI to start it so Werkzeug binds to an ephemeral loopback port and checks the expected host. Keep writes behind the origin check, action headers and shared lock. Progress polling must remain available during imports.
+- Jinja renders the shell, sidebar, import screen, search results, dialogs and conversation template in `src/chatatlas/templates/`. Pass archive values through autoescaping. Only mark fragments safe when their renderer already escapes untrusted data.
+- HTMX boosts navigation and fetches live search suggestions. Browser history snapshots are disabled to keep chat contents out of local storage. All scripts and styles ship in `src/chatatlas/static/`. The vendored `htmx.min.js` comes from `htmx.org@2.0.11` (Zero-Clause BSD, see `htmx.LICENSE`). To update it, unpack the npm release in a temporary directory, copy its distribution file and license, and test navigation under the viewer's content security policy.
+- Keep keys in `translations/de.json` and `translations/en.json` in sync. Only keys beginning with `js_` are included in the browser label dictionary.

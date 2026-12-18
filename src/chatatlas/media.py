@@ -126,7 +126,7 @@ def add_generated_images(
             (
                 "image",
                 "",
-                [f"![{tr('Generiertes Bild', 'Generated image')}](../../{obj})"],
+                [f"![{tr('generated_image')}](../../{obj})"],
                 {},
             ),
         )
@@ -209,19 +209,19 @@ def library(root, m):
 
 def gallery(root, m, *, demo=False):
     html = [
-        f'<h1>{tr("Bibliothek", "Library")}</h1><input class="media-search" type="search" placeholder="{tr("Dateien suchen", "Search files")} …" aria-label="{tr("Dateien suchen", "Search files")}"><div class="tabs">'
+        f'<h1>{tr("library")}</h1><input class="media-search" type="search" placeholder="{tr("search_files")} …" aria-label="{tr("search_files")}"><div class="tabs">'
     ]
     for k, label in [
-        ("Alle", "All"),
-        ("Bilder", "Images"),
-        ("PDF", "PDF"),
-        ("Dokumente", "Documents"),
-        ("Audio & Video", "Audio & Video"),
-        ("Generierte Bilder", "Generated images"),
-        ("Generiert", "Generated"),
-        ("Intern", "Internal"),
+        ("Alle", "all"),
+        ("Bilder", "images"),
+        ("PDF", "pdf"),
+        ("Dokumente", "documents"),
+        ("Audio & Video", "audio_video"),
+        ("Generierte Bilder", "generated_images"),
+        ("Generiert", "generated"),
+        ("Intern", "internal"),
     ]:
-        html.append(f'<button data-tab="{h(k)}">{h(tr(k, label))}</button>')
+        html.append(f'<button data-tab="{h(k)}">{h(tr(label))}</button>')
     html.append("</div>")
     missing = {}
     for row, item in generation_records(root, m):
@@ -229,88 +229,38 @@ def gallery(root, m, *, demo=False):
             missing[row["file_id"]] = row
     if missing:
         html.append(
-            f'<details class="info"><summary>{tr("Bildgenerierungen ohne Datei", "Generated images without files")} ({len(missing)})</summary><p>{tr("Der Export enthält nur Metadaten. Bei einem späteren Import wird die Datei anhand ihrer ID erneut gesucht.", "The export contains only metadata. Future imports will look for each file by ID.")}</p>'
+            f'<details class="info"><summary>{tr("generated_images_without_files")} ({len(missing)})</summary><p>{tr("the_export_contains_only_metadata_future_imports_will")}</p>'
         )
         for fid, row in missing.items():
             thread = row.get("origination_thread_id")
             link = (
-                f'<a class="pill" href="?id={quote(thread)}">{tr("Zum Chat", "Open chat")}</a>'
+                f'<a class="pill" href="?id={quote(thread)}">{tr("open_chat")}</a>'
                 if thread in m["chats"]
                 else ""
             )
             html.append(
-                f'<div class="record"><strong>{h(str(row.get("file_name") or tr("Bild", "Image")))}</strong><small>{h(fid)}</small>{link}</div>'
+                f'<div class="record"><strong>{h(str(row.get("file_name") or tr("image")))}</strong><small>{h(fid)}</small>{link}</div>'
             )
         html.append("</details>")
     html.append('<small id="media-count"></small><div class="grid">')
     for name, obj, kind, made, cid in library(root, m):
         src = h(obj)
         label = h(name)
-        ext = h(Path(name).suffix[1:].upper() or tr("Datei", "File"))
+        ext = h(Path(name).suffix[1:].upper() or tr("file"))
         if kind == "Bilder":
             cover = f'<img loading="lazy" decoding="async" src="{src}" alt="">'
         else:
             cover = f"<b>{ext}</b>"
-        link = (
-            f'<a href="?id={quote(cid)}">{tr("Zum Chat", "Open chat")}</a>'
-            if cid
-            else ""
-        )
+        link = f'<a href="?id={quote(cid)}">{tr("open_chat")}</a>' if cid else ""
         delete = (
             ""
             if demo or kind == "Intern"
-            else f'<button class="delete" data-kind="media" data-id="{h(Path(obj).stem)}" data-label="{label}" aria-label="{tr("Datei löschen", "Delete file")}">{tr("Löschen", "Delete")}</button>'
+            else f'<button class="delete" data-kind="media" data-id="{h(Path(obj).stem)}" data-label="{label}" aria-label="{tr("delete_file")}">{tr("delete")}</button>'
         )
         html.append(f"""<div class="tile" data-kind="{h(kind)}" data-made="{int(made)}" {"hidden" if kind == "Intern" else ""}>
         <button class="cover" title="{label}" aria-label="{label}">{cover}</button>
         <strong title="{label}">{label}</strong><div><a href="{src}" download="{label}">Download</a> {link} {delete}</div></div>""")
     return (
         "".join(html)
-        + f"""</div><dialog id="preview"><form method="dialog"><strong></strong><button aria-label="{tr("Vorschau schließen", "Close preview")}">✕</button></form><div></div></dialog>"""
+        + f"""</div><dialog id="preview"><form method="dialog"><strong></strong><button aria-label="{tr("close_preview")}">✕</button></form><div></div></dialog>"""
     )
-
-
-CSS = """
-section:has(.grid){max-width:1220px}
-.media-search{padding:12px 18px;border:1px solid var(--sel);border-radius:24px}
-.tabs{display:flex;gap:6px;overflow:auto;margin:20px 0}.tabs button{padding:8px 14px;white-space:nowrap;border-radius:22px;background:var(--bubble)}
-.tabs .on{background:var(--fg);color:var(--bg)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(180px,100%),1fr));gap:26px 14px;margin-top:12px}
-.tile{min-width:0}.cover{width:100%;display:grid;place-items:center;aspect-ratio:1;border-radius:16px;background:var(--bubble);overflow:hidden}
-.cover img{width:100%;height:100%;object-fit:cover;min-height:0}.cover b{border:1px solid var(--sel);background:var(--bg);border-radius:12px;padding:24px 12px;color:var(--muted)}
-.tile strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500;margin:8px 0 3px}
-.tile a{font-size:12px;margin-right:10px;color:var(--muted)}.tile a:hover{text-decoration:underline}
-#preview{width:min(980px,94vw);max-height:92vh}#preview form{justify-content:space-between}
-#preview>div{display:grid;place-items:center;min-height:150px;padding:12px}
-#preview img,#preview video{max-width:100%;max-height:75vh}#preview iframe{width:100%;height:74vh;border:0}
-"""
-JS = r"""
-const grid=document.querySelector('.grid');
-if(grid){
- const search=document.querySelector('.media-search'),tabs=document.querySelectorAll('.tabs button'),preview=document.querySelector('#preview');
- let category='Alle';
- function show(){
-  let count=0;
-  for(const btn of tabs)btn.classList.toggle('on',btn.dataset.tab===category);
-  for(const tile of grid.children){
-   const kind=tile.dataset.kind;
-   const ok=category==='Alle'?kind!=='Intern':category==='Generierte Bilder'?kind==='Bilder'&&tile.dataset.made==='1':category==='Generiert'?tile.dataset.made==='1':category===kind;
-   tile.hidden=!ok||!tile.querySelector('strong').textContent.toLowerCase().includes(search.value.toLowerCase());
-   if(!tile.hidden)count++;
-  }
-  document.querySelector('#media-count').textContent=count+countLabel(count,tr(' Datei',' file'),tr(' Dateien',' files'));
- }
- tabs.forEach(b=>b.onclick=()=>{category=b.dataset.tab;show()});search.oninput=show;show();
- const stage=preview.querySelector('div');
- preview.onclose=()=>stage.replaceChildren();
- grid.onclick=e=>{
-  const cover=e.target.closest('.cover');if(!cover)return;
-  const tile=cover.parentElement,a=tile.querySelector('a'),kind=tile.dataset.kind;
-  let tag=kind==='Bilder'?'img':kind==='PDF'?'iframe':kind==='Audio & Video'?(/\.(mp4|webm)$/.test(a.href)?'video':'audio'):null;
-  if(!tag){a.click();return}
-  const el=document.createElement(tag);el.src=a.href;el.controls=true;el.title=cover.title;
-  preview.querySelector('strong').textContent=cover.title;
-  stage.replaceChildren(el);preview.showModal();
- };
-}
-"""

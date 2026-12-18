@@ -111,6 +111,12 @@ The importer also accepts an extracted directory, `conversations.json` or number
 
 </details>
 
+## How the viewer works
+
+Flask serves a single archive on the loopback interface. Jinja renders conversations and HTMX updates navigation and search suggestions. Scripts, styles and translations ship with the Python package. No CDN or Node.js runtime is required. Existing archives open in place.
+
+See [viewer architecture](CONTRIBUTING.md#viewer-architecture) for implementation details.
+
 ## Privacy and recovery
 
 > [!WARNING]

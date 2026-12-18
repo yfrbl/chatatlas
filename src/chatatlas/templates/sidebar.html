@@ -1,0 +1,15 @@
+<aside hx-boost="true"><header><a class="brand" href="./">{{ icon("atlas") }} ChatAtlas</a>{{ button("panel", tr("close_sidebar"), "toggle") }}</header>
+    <div class="scroll">{% if demo %}<div class="row">{{ tr("read_only_demo") }}</div>{% else %}<a class="row" href="?import=1" hx-boost="false">{{ icon("upload") }}{{ tr("import_backup") }}</a>{% endif %}
+    <button class="row find">{{ icon("search") }}{{ tr("search_chats_2") }}<kbd>⌘ K</kbd></button>
+    {{ nav("overview") }}<a class="row" href="./">{{ icon("chat") }}Chats</a>{{ nav("codex") }}
+    <a class="row" href="?files=1">{{ icon("library") }}{{ tr("library") }}</a>
+    <a class="row" href="?archive=1">{{ icon("archive") }}{{ tr("archived_chats") }}</a>
+    <details open class="archive-tools"><summary>{{ tr("archive") }}</summary>{{ nav("explorer") }}{{ nav("history") }}<a class="row" href="?report=1">{{ icon("archive") }}{{ tr("import_report") }}</a>{{ nav("settings") }}</details>
+    <details open class="projects"><summary>{{ tr("projects") }}</summary>{% for key in keys[:6] %}{{ project_row(key) }}{% endfor %}
+    {% if keys|length > 6 %}
+      <details class="extra" {% if active in keys[6:] %}open{% endif %}><summary class="row">{{ icon("more") }}{{ tr("more_projects") }} ({{ keys|length - 6 }})</summary>
+      {% for key in keys[6:] %}{{ project_row(key) }}{% endfor %}</details>
+    {% elif not keys %}<small>{{ tr("no_project_information_available") }}</small>{% endif %}
+    </details><details open><summary>{{ tr("your_chats") }}</summary>
+    {% for chat in recent %}{{ row(chat) }}{% endfor %}
+    </details></div><footer><i>{{ icon("archive") }}</i><div>{{ tr("local_archive") }}<small>{{ count_label(total, "chat") }} · {{ count_label(keys|length, "project") }}</small></div>{% include "language.html" %}</footer><div class="resize" title="{{ tr("resize_double_click_to_reset") }}" role="separator" aria-label="{{ tr("sidebar_width") }}" aria-orientation="vertical" tabindex="0"></div></aside>

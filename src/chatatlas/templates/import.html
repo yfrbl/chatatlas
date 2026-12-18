@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{{ tr("import_backup") }} · ChatAtlas{% endblock %}
+{% block body %}
+<header><b>◈ &nbsp; {{ tr("chat_archive") }}</b>{% include "language.html" %}<span style="margin-left:14px">{% if count %}<a href="./">← {{ tr("open_archive") }}</a>{% else %}{{ tr("local_archive") }}{% endif %}</span></header>
+<main><strong>ChatAtlas</strong><h1>{{ tr("import_a_chatgpt_backup") }}</h1>
+<p>{{ tr("use_select_folder_for_an_extracted_export_for_multipar") }}</p>
+<section id="drop">
+<svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3m-5 5 5-5 5 5M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"/></svg>
+<div aria-live="polite"><strong id="titleText">{{ tr("drop_your_backup_here") }}</strong>
+<small id="detail">{{ tr("extracted_folder_zip_files_or_conversations_json") }}</small></div>
+<progress hidden aria-label="{{ tr("transfer") }}"></progress>
+<small id="timing"></small><div><small id="sync"></small></div>
+<div id="error" role="alert"></div>
+<input type="file" accept=".zip,.json" multiple hidden>
+<input id="directory" type="file" webkitdirectory multiple hidden>
+<button id="folder" data-native="{{ native }}">{{ tr("select_folder") }}</button>
+<button id="pick" class="secondary">{{ tr("select_files") }}</button>
+<button id="start" hidden>{{ tr("start_import") }}</button>
+<div id="diff"></div><a class="action" href="./" hidden>{{ tr("open_archive") }} →</a>
+</section>
+<footer><small>{{ tr("archive_location") }}<br>{{ root }}</small></footer></main>
+{% endblock %}

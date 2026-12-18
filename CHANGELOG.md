@@ -8,6 +8,8 @@
 
 ### Added
 
+- Local Flask viewer with Jinja templates, bundled HTMX navigation, live search suggestions and separate English and German translation catalogs.
+
 - English and German viewer with browser language detection, a language switch and a CLI language option.
 
 - The `chatatlas` command opens the same archive as `chatgpt-archive`. Both commands remain available.

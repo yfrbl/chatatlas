@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}{% if current %}{{ current.title }} · {% endif %}ChatAtlas{% endblock %}
+{% block body %}
+{% include "sidebar.html" %}
+<div class="shade toggle"></div><main><header>{{ button("panel", tr("open_sidebar"), "toggle") }}<div class="heading">{{ heading }}</div>{{ controls }}{{ button("search", tr("search_chats_2"), "find") }}</header>
+    <section>{{ content }}</section></main>
+    {% include "dialogs.html" %}
+{% endblock %}

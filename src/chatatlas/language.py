@@ -1,21 +1,40 @@
 """Request-local language selection for the CLI and the loopback viewer."""
 
+import json
 from contextvars import ContextVar
 from http.cookies import CookieError, SimpleCookie
+from pathlib import Path
 
 language = ContextVar("language", default="de")
 
 
-def tr(de, en):
-    return en if language.get() == "en" else de
+CATALOGS = {
+    code: json.loads(
+        (Path(__file__).parent / "translations" / f"{code}.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    for code in ("de", "en")
+}
 
 
-def count(n, de, en):
-    """Format regular count nouns used by the viewer."""
+def tr(key):
+    return CATALOGS[language.get()][key]
+
+
+def browser_labels():
+    return {
+        key: value
+        for key, value in CATALOGS[language.get()].items()
+        if key.startswith("js_")
+    }
+
+
+def count(n, noun):
     value = f"{n:,}"
     if language.get() == "de":
         value = value.replace(",", ".")
-    return value + " " + tr(de[0] if n == 1 else de[1], en if n == 1 else en + "s")
+    return value + " " + tr(noun + ("_one" if n == 1 else "_many"))
 
 
 def preferred(headers, default=None):
@@ -46,23 +65,3 @@ def preferred(headers, default=None):
         if choices
         else ("en" if headers.get("Accept-Language") else "de")
     )
-
-
-def switch():
-    target = tr("English", "Deutsch")
-    return f'<button type="button" class="language" lang="{tr("en", "de")}" aria-label="{target}">{target}</button>'
-
-
-JS = """
-const tr=(de,en)=>document.documentElement.lang==='en'?en:de;
-const countLabel=(n,singular,plural)=>n===1?singular:plural;
-const languageButton=document.querySelector('.language');
-languageButton.onclick=()=>{
- document.cookie='chatatlas_language='+languageButton.lang+'; Path=/; Max-Age=31536000; SameSite=Strict';
- location.reload();
-};
-"""
-CSS = """
-button.language{background:transparent;color:inherit;border:1px solid currentColor;border-radius:20px;font:500 12px/1.5 system-ui;padding:4px 10px;margin:0 0 0 auto;cursor:pointer}
-button.language:hover{opacity:.75}
-"""

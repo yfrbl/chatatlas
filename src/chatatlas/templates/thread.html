@@ -1,0 +1,31 @@
+<form class="thread-search" hx-boost="true">
+  {% for key,value in params.items() %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+  <input name="find" type="search" aria-label="{{ tr('search_this_conversation') }}" placeholder="{{ tr('search_this_conversation') }}" value="{{ query }}">
+  <button aria-label="{{ tr('search') }}">{{ icon("search") }}</button>
+  {% if hits %}
+    <small>{{ hit + 1 }} / {{ hits|length }}</small>
+    {% for delta,arrow,label in [(-1,"↑","previous_match"),(1,"↓","next_match")] %}
+      <a aria-label="{{ tr(label) }}" href="{{ url(find=query,hit=(hit+delta) % (hits|length),**params) }}#match">{{ arrow }}</a>
+    {% endfor %}
+  {% elif query %}<small>{{ tr("no_matches") }}</small>{% endif %}
+</form>
+{% macro pagination() %}
+  {% if pages > 1 %}
+  <nav class="tools" hx-boost="true">
+    {% if page > 0 %}<a href="{{ url(find=query,p=page-1,**params) }}">{{ tr("previous_2") }}</a>{% endif %}
+    <span>{{ tr("page") }} {{ page+1 }} {{ tr("of") }} {{ pages }}</span>
+    {% if page+1 < pages %}<a href="{{ url(find=query,p=page+1,**params) }}">{{ tr("next_2") }}</a>{% endif %}
+  </nav>
+  {% endif %}
+{% endmacro %}
+{{ pagination() }}
+{% for msg in messages %}
+<article {% if msg.match %}id="match" {% endif %}class="{{ 'user' if msg.role == 'user' else 'reply' }}" aria-label="{{ msg.label }}">
+  <div class="message">{% if msg.role == "user" %}<div class="prompt">{{ msg.body }}</div>{% endif -%}
+    {% if msg.role == "tool" and msg.content %}<details><summary>{{ tr("tool_output") }}</summary>{{ msg.content }}</details>{% else %}{{ msg.content }}{% endif -%}
+    {% if msg.model %}<small class="model" title="{{ tr('model_recorded_in_the_export') }}">{{ msg.model }}</small>{% endif -%}
+    {{ msg.pictures }}{% if msg.status %}<small class="model">{{ msg.status }}</small>{% endif %}</div>
+  {{ button("copy",tr("copy_message"),"copy") }}
+</article>
+{% else %}<p>{{ tr("no_readable_messages") }}</p>{% endfor %}
+{{ pagination() }}{{ button("down",tr("jump_to_bottom"),"bottom") }}

@@ -1,0 +1,2 @@
+<small>{% if q %}{{ count_label(matches|length,"chat") }}{% else %}{{ tr("recently_updated") }}{% endif %}</small>
+{% for chat in matches[:8] %}{{ row(chat,true) }}{% endfor %}

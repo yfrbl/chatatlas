@@ -75,7 +75,7 @@ def tasks(root, m):
             if body or state:
                 turns.append((t["role"], body, [], {"status": state}))
         result[key] = (
-            str(row.get("title") or tr("Ohne Titel", "Untitled")),
+            str(row.get("title") or tr("untitled")),
             turns,
             path,
             row,
@@ -97,11 +97,7 @@ def stamp(value):
 
 def date(value):
     dt = stamp(value)
-    return (
-        dt.strftime(tr("%d.%m.%Y · %H:%M UTC", "%Y-%m-%d · %H:%M UTC"))
-        if dt
-        else tr("Ohne Zeitangabe", "No timestamp")
-    )
+    return dt.strftime(tr("y_m_d_h_m_utc")) if dt else tr("no_timestamp")
 
 
 def model(meta):
@@ -157,20 +153,12 @@ def bars(title, counts, sort="count"):
     out = f"<h2>{h(title)}</h2>"
     for label, value in rows:
         out += f'<div class="bar"><span>{h(label)}</span><meter min="0" max="{top}" value="{value}"></meter><b>{value:,}</b><small>{value / total:.1%}</small></div>'
-    return (
-        out
-        if rows
-        else out
-        + tr(
-            "<small>Keine Daten in dieser Auswahl.</small>",
-            "<small>No data for this selection.</small>",
-        )
-    )
+    return out if rows else out + tr("small_no_data_for_this_selection_small")
 
 
 def project_name(info):
     if not info.get("project_id") and info["project"] == "Ohne Projekt":
-        return tr("Ohne Projekt", "No project")
+        return tr("no_project")
     return info["project"]
 
 
@@ -201,34 +189,31 @@ def dashboard(root, m, args):
         chats += 1
         messages += n
         projects[project_name(i)] += 1
-        defaults[default or tr("Ohne Angabe", "Not recorded")] += 1
+        defaults[default or tr("not_recorded")] += 1
         for (label, resolved), amount in models.items():
-            replies[(label or tr("Ohne Angabe", "Not recorded"), resolved)] += amount
+            replies[(label or tr("not_recorded"), resolved)] += amount
     for _, turns, _, row in tasks(root, m).values():
         if include(stamp(row.get("created_at") or row.get("create_time"))):
             sessions += 1
             messages += len(turns)
     sort = args.get("sort", "count")
-    out = f'<h1>{tr("Übersicht", "Overview")}</h1><form class="tools"><select name="year" aria-label="{tr("Jahr", "Year")}"><option value="">{tr("Alle Jahre", "All years")}</option>'
+    out = f'<h1>{tr("overview")}</h1><form class="tools"><select name="year" aria-label="{tr("year")}"><option value="">{tr("all_years")}</option>'
     for y in sorted(years, reverse=True):
         out += f"<option {'selected' if year == y else ''}>{y}</option>"
-    out += tr(
-        '</select><select name="sort" aria-label="Sortierung">',
-        '</select><select name="sort" aria-label="Sort order">',
-    )
+    out += tr("select_select_name_sort_aria_label_sort_order")
     for key, label in (
-        ("count", tr("Häufigste zuerst", "Most frequent first")),
-        ("asc", tr("Aufsteigend", "Ascending")),
-        ("desc", tr("Absteigend", "Descending")),
+        ("count", tr("most_frequent_first")),
+        ("asc", tr("ascending")),
+        ("desc", tr("descending")),
     ):
         out += f'<option value="{key}" {"selected" if sort == key else ""}>{label}</option>'
-    out += f'</select><select name="label" aria-label="{tr("Antwortmodell", "Reply model")}"><option value="">{tr("Alle Antwortmodelle", "All reply models")}</option>'
+    out += f'</select><select name="label" aria-label="{tr("reply_model")}"><option value="">{tr("all_reply_models")}</option>'
     for label in sorted({k for k, _ in replies}):
         out += f"<option {'selected' if args.get('label') == label else ''}>{h(label)}</option>"
     out += (
         '</select><label><input type="checkbox" name="auto" value="1" '
         + ("checked" if args.get("auto") else "")
-        + f'> {tr("Nur aufgelöste Modelle", "Only resolved models")}</label><button>{tr("Anwenden", "Apply")}</button><input type="hidden" name="overview" value="1"></form>'
+        + f'> {tr("only_resolved_models")}</label><button>{tr("apply")}</button><input type="hidden" name="overview" value="1"></form>'
     )
     out += (
         '<div class="numbers">'
@@ -236,24 +221,23 @@ def dashboard(root, m, args):
             f"<div><small>{title}</small><strong>{value:,}</strong></div>"
             for title, value in (
                 ("Chats", chats),
-                (tr("Codex-Aufgaben", "Codex tasks"), sessions),
-                (tr("Nachrichten", "Messages"), messages),
+                (tr("codex_tasks"), sessions),
+                (tr("messages"), messages),
             )
         )
         + "</div>"
     )
-    out += f"<small>{tr('Aktuelle Chatverläufe und Codex-Aufgaben. Jahresfilter nach Startdatum in UTC. Einträge ohne Datum zählen nur unter „Alle Jahre“.', 'Current conversations and Codex tasks by start date in UTC. Undated entries count only under “All years”.')}</small>"
+    out += (
+        f"<small>{tr('current_conversations_and_codex_tasks_by_start_date_in')}</small>"
+    )
     if days:
         last = max(days)
         first = last - timedelta(days=357 + last.weekday())
         out += (
-            tr(
-                "<h2>Aktivität</h2><p>Gestartete Chats und Aufgaben · ",
-                "<h2>Activity</h2><p>Chats and tasks started · ",
-            )
-            + first.strftime(tr("%d.%m.%Y", "%Y-%m-%d"))
+            tr("h2_activity_h2_p_chats_and_tasks_started")
+            + first.strftime(tr("y_m_d"))
             + " – "
-            + last.strftime(tr("%d.%m.%Y", "%Y-%m-%d"))
+            + last.strftime(tr("y_m_d"))
             + '</p><div class="heat">'
         )
         peak = max(days.values())
@@ -265,9 +249,9 @@ def dashboard(root, m, args):
     for d, count in days.items():
         months[d.strftime("%Y-%m")] += count
     out += (
-        bars(tr("Verläufe pro Monat", "Conversations per month"), months, sort)
-        + bars(tr("Chats pro Projekt", "Chats by project"), projects, sort)
-        + bars(tr("Standardmodell pro Chat", "Default model per chat"), defaults, sort)
+        bars(tr("conversations_per_month"), months, sort)
+        + bars(tr("chats_by_project"), projects, sort)
+        + bars(tr("default_model_per_chat"), defaults, sort)
     )
     split = Counter()
     for (label, resolved), n in replies.items():
@@ -275,66 +259,43 @@ def dashboard(root, m, args):
             continue
         if not args.get("auto") or resolved:
             split[label + (" → " + resolved if resolved else "")] += n
-    out += bars(
-        tr("ChatGPT-Antworten nach Modell", "ChatGPT replies by model"), split, sort
-    )
-    return out + tr(
-        '<p><a class="pill" href="?history=1">Speicherverlauf ansehen →</a></p>',
-        '<p><a class="pill" href="?history=1">View storage history →</a></p>',
-    )
+    out += bars(tr("chatgpt_replies_by_model"), split, sort)
+    return out + tr("p_a_class_pill_href_history_1_view_storage_history_a_p")
 
 
 PREFS = {
-    "default_model_config": ("Standardmodell", "Default model"),
-    "last_used_model_config": (
-        "Zuletzt verwendet je Plattform",
-        "Last used by platform",
-    ),
-    "last_used_model_slug": ("Letztes Modell", "Last model"),
-    "tpp_default_model_config": ("TPP-Standardmodell", "Default TPP model"),
-    "tpp_last_used_model_config": ("Letztes TPP-Modell", "Last TPP model"),
-    "model_picker_reasoning_effort_visibility": (
-        "Sichtbare Denkstufen",
-        "Visible reasoning levels",
-    ),
-    "model_sticky_for_new_chats": (
-        "Modell für neue Chats merken",
-        "Remember model for new chats",
-    ),
-    "model_picker_prefers_auto_for_instant_preset": (
-        "Auto bei Instant bevorzugen",
-        "Prefer Auto for Instant",
-    ),
-    "model_picker_persists_ultra_effort": ("Ultra merken", "Remember Ultra"),
-    "show_legacy_models": ("Ältere Modelle anzeigen", "Show legacy models"),
+    "default_model_config": "default_model",
+    "last_used_model_config": "last_used_by_platform",
+    "last_used_model_slug": "last_model",
+    "tpp_default_model_config": "default_tpp_model",
+    "tpp_last_used_model_config": "last_tpp_model",
+    "model_picker_reasoning_effort_visibility": "visible_reasoning_levels",
+    "model_sticky_for_new_chats": "remember_model_for_new_chats",
+    "model_picker_prefers_auto_for_instant_preset": "prefer_auto_for_instant",
+    "model_picker_persists_ultra_effort": "remember_ultra",
+    "show_legacy_models": "show_legacy_models",
 }
 
 
 def settings(root, m):
-    out = f"<h1>{tr('Einstellungen', 'Settings')}</h1><p>{tr('Modellpräferenzen aus dem Export · schreibgeschützt', 'Model preferences from this export · Read only')}</p>"
+    out = f"<h1>{tr('settings')}</h1><p>{tr('model_preferences_from_this_export_read_only')}</p>"
     rows = ""
     for path, row in records(root, m, r"user_settings(?:[-_]\d+)?\.json"):
         data = row.get("settings", row)
         if not isinstance(data, dict):
             continue
         fields = "".join(
-            f"<dt>{tr(*labels)}</dt><dd><pre>{h(json.dumps(data[k], ensure_ascii=False, indent=2))}</pre></dd>"
+            f"<dt>{tr(labels)}</dt><dd><pre>{h(json.dumps(data[k], ensure_ascii=False, indent=2))}</pre></dd>"
             for k, labels in PREFS.items()
             if k in data
         )
         if fields:
             rows += f"<h2>{h(path)}</h2><dl>{fields}</dl>"
-    return out + (
-        rows
-        or tr(
-            "<p>Keine Modellpräferenzen im Export.</p>",
-            "<p>No model preferences in this export.</p>",
-        )
-    )
+    return out + (rows or tr("p_no_model_preferences_in_this_export_p"))
 
 
 def history(root):
-    out = f"<h1>{tr('Backup-Verlauf', 'Backup history')}</h1><p>{tr('Versionierte Änderungen am Archiv · Größe der deduplizierten Dateiobjekte je Stand, ohne Git-Historie.', 'Archive revisions and deduplicated file sizes, excluding Git history.')}</p>"
+    out = f"<h1>{tr('backup_history')}</h1><p>{tr('archive_revisions_and_deduplicated_file_sizes_excludin')}</p>"
     log = git(root, "log", "--first-parent", "--format=%H %cs %s")
     rows = []
     for line in log.splitlines():
@@ -342,13 +303,15 @@ def history(root):
         sizes = git(root, "ls-tree", "-rl", sha, "--", "objects")
         total = sum(int(s.split("\t")[0].split()[-1]) for s in sizes.splitlines())
         labels = {
-            "Chat gelöscht": "Chat deleted",
-            "Medium gelöscht": "Media deleted",
-            "ChatGPT-Projektzuordnungen aktualisieren": "Update ChatGPT project assignments",
+            "Chat gelöscht": tr("chat_deleted"),
+            "Medium gelöscht": tr("media_deleted"),
+            "ChatGPT-Projektzuordnungen aktualisieren": tr(
+                "update_chatgpt_project_assignments"
+            ),
         }
         if re.fullmatch(r"ChatGPT-Import [0-9-]+", subject):
-            labels[subject] = subject.replace("ChatGPT-Import", "ChatGPT import")
-        rows.append((day, sha, tr(subject, labels.get(subject, subject)), total))
+            labels[subject] = subject.replace("ChatGPT-Import", tr("chatgpt_import"))
+        rows.append((day, sha, labels.get(subject, subject), total))
     peak = max((r[-1] for r in rows), default=0) or 1
     for day, sha, subject, total in rows:
         out += f'<div class="history"><small>{day} · {sha[:8]}</small><br>{h(subject)}<div><meter value="{total}" max="{peak}"></meter> {total / 1e6:.2f} MB</div></div>'

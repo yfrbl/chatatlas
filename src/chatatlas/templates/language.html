@@ -1,0 +1,2 @@
+{% set target = "English" if locale == "de" else "Deutsch" %}
+<button type="button" class="language" lang="{{ 'en' if locale == 'de' else 'de' }}" aria-label="{{ target }}">{{ target }}</button>

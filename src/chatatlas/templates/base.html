@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="{{ locale }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>{% block title %}ChatAtlas{% endblock %}</title>
+  <link rel="stylesheet" href="{{ bundle }}.css">
+  <link rel="stylesheet" href="language.css">
+  {% if bundle == "archive" %}
+  <meta name="htmx-config" content='{"defaultSettleDelay":0,"allowEval":false,"allowScriptTags":false,"historyCacheSize":0,"refreshOnHistoryMiss":true,"includeIndicatorStyles":false,"selfRequestsOnly":true}'>
+  <script defer src="htmx.min.js"></script>
+  {% endif %}
+  <script defer src="language.js" data-labels="{{ labels | tojson | forceescape }}"></script>
+  <script defer src="{{ bundle }}.js"></script>
+</head>
+<body hx-history="false">
+{% block body %}{% endblock %}
+</body>
+</html>

@@ -17,12 +17,7 @@ from .language import tr
 
 def remove(root, kind, target):
     if git(root, "status", "--porcelain"):
-        raise ValueError(
-            tr(
-                "Lokale Änderungen im Archiv zuerst prüfen.",
-                "Review local archive changes first.",
-            )
-        )
+        raise ValueError(tr("review_local_archive_changes_first_2"))
     m = load(root)
     deleted = m.setdefault("deleted", {"chats": [], "objects": [], "file_ids": []})
     paths = set()
@@ -48,16 +43,14 @@ def remove(root, kind, target):
             path for path, v in m["files"].items() if Path(v["object"]).stem == target
         }
         if not removed_files:
-            raise ValueError(
-                tr("Datei nicht mehr vorhanden.", "File no longer available.")
-            )
+            raise ValueError(tr("file_no_longer_available"))
         for path in removed_files:
             item = m["files"].pop(path)
             obj = Path(item["object"])
             if not re.fullmatch(
                 r"objects/[a-f0-9]{2}/[a-f0-9]{64}\.[a-z0-9]+", str(obj)
             ):
-                raise ValueError(tr("Ungültiger Objektpfad.", "Invalid object path."))
+                raise ValueError(tr("invalid_object_path"))
             paths.add(obj)
             if item["id"].startswith(("file-", "file_")):
                 deleted["file_ids"].append(item["id"])
@@ -69,9 +62,7 @@ def remove(root, kind, target):
             if any(Path(v["object"]).stem == target for v in c["attachments"].values())
         ]
     else:
-        raise ValueError(
-            tr("Eintrag nicht mehr vorhanden.", "Item no longer available.")
-        )
+        raise ValueError(tr("item_no_longer_available"))
     with tempfile.TemporaryDirectory(dir=root.parent) as tmp:
         stage = Path(tmp) / "new"
         stage.mkdir()
@@ -140,7 +131,7 @@ def publish(root, stage, paths, kind):
         for rel in paths | additions:
             dest = root / rel
             if dest.is_symlink() or not dest.resolve().is_relative_to(root.resolve()):
-                raise ValueError(tr("Unsicherer Archivpfad.", "Unsafe archive path."))
+                raise ValueError(tr("unsafe_archive_path"))
             if dest.exists():
                 (backup / rel).parent.mkdir(parents=True, exist_ok=True)
                 os.replace(dest, backup / rel)

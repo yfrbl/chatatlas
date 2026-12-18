@@ -113,11 +113,7 @@ def reference(tokens, idx, options, env):
         return (
             ' <span class="citation">'
             + escape(
-                str(
-                    first.get("name")
-                    or first.get("file_name")
-                    or tr("Dateiquelle", "File source")
-                )
+                str(first.get("name") or first.get("file_name") or tr("file_source"))
             )
             + "</span>"
         )
@@ -129,10 +125,7 @@ def reference(tokens, idx, options, env):
                 queries = [queries]
             if isinstance(queries, list) and queries:
                 return (
-                    tr(
-                        '<span class="image-query">Bildsuche · ',
-                        '<span class="image-query">Image search · ',
-                    )
+                    tr("span_class_image_query_image_search")
                     + escape(" · ".join(map(str, queries)))
                     + "</span>"
                 )
@@ -145,11 +138,7 @@ def source_list(env):
     sources = env.get("sources")
     if not sources:
         return ""
-    label = (
-        tr("1 Quelle", "1 source")
-        if len(sources) == 1
-        else f"{len(sources)} {tr('Quellen', 'Sources')}"
-    )
+    label = tr("1_source") if len(sources) == 1 else f"{len(sources)} {tr('sources')}"
     return f'<details class="sources"><summary>{label}</summary>{"".join(card(u, i) for u, i in sources.items())}</details>'
 
 
@@ -310,105 +299,3 @@ def renderer():
     md.inline.ruler.before("escape", "formula", math_rule)
     md.renderer.rules["formula"] = formula
     return md
-
-
-CSS = """
-.message pre{padding:0 16px 16px;position:relative;background:var(--side);border:1px solid var(--line);border-radius:16px;white-space:normal}
-.message pre code{display:block;white-space:pre;overflow:auto;background:none;font-size:13px}
-.message pre button,.lang{font:500 12px/42px system-ui;color:var(--muted)}
-.message pre button:hover{color:var(--fg)}.message pre .k,.message pre .kd,.message pre .kn,.message pre .kc{color:light-dark(#a22983,#ee92da)}
-.message pre .s,.message pre .s1,.message pre .s2,.message pre .mi{color:light-dark(#08795b,#7edbb2)}
-.message pre .nf,.message pre .nb,.message pre .nt{color:light-dark(#185ec1,#91bcff)}
-.message pre .c,.message pre .c1{color:var(--muted)}
-.message math[display=block]{overflow:auto;padding:14px 0}
-.message a.source{display:inline-block;font:12px/1.7 system-ui;padding:0 7px;background:var(--bubble);border-radius:12px;text-decoration:none;color:var(--muted)}
-.message h1{font-size:1.55em}.message h2{font-size:1.35em}
-.message th{font-weight:600}.message table{margin:18px 0;width:100%}.message tbody,.message thead{min-width:100%}
-"""
-
-CSS += """
-.message .citation,.sources summary,.table-copy{display:inline-flex;align-items:center;font:500 12px/1.7 system-ui;padding:1px 9px;border-radius:20px;background:var(--bubble);color:var(--muted);max-width:100%}
-.message .entity{text-decoration:underline dotted var(--muted);text-underline-offset:4px;text-align:left}
-.message button:hover,.sources summary:hover,.source-card:hover{background:var(--hover);color:var(--fg)}
-.sources{margin:12px 0}.sources summary:after{content:'›';margin-left:7px}.sources[open] summary:after{transform:rotate(90deg)}
-.sources .source-card,#reader .source-card,.message .card-strip a{display:grid;gap:4px;text-decoration:none;padding:12px 14px;border:1px solid var(--sel);border-radius:16px;margin:8px 0;font:14px/1.45 system-ui;overflow-wrap:anywhere}
-.source-card span,.image-query{color:var(--muted);font-size:13px}
-.card-strip{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity}
-.card-strip a{flex:0 0 min(82%,280px);scroll-snap-align:start}
-.image-query{display:block;border-left:3px solid var(--sel);padding:6px 12px}
-#reader form{justify-content:space-between;overflow-wrap:anywhere}
-#reader>div{padding:16px;line-height:1.55;overflow-wrap:anywhere}
-#reader iframe{width:100%;height:72vh;border:0}#reader video,#reader audio{width:100%;max-height:72vh}.message .preview-file{margin:4px 8px;padding:6px 12px;border-radius:20px;background:var(--side);font-size:14px}
-#reader:has(img,iframe,video){width:min(94vw,1100px)}#reader img{display:block;margin:auto;max-height:76vh;max-width:100%}
-.message img[src^="objects/"]{cursor:zoom-in}
-.message .model{display:block;margin-top:8px}
-.message table{margin:12px 0 6px;white-space:normal}
-.message th,.message td{min-width:7em;vertical-align:top}
-.message tr:hover{background:var(--side)}
-.table-copy{margin-bottom:18px}
-.message li+li{margin-top:.3em}
-.message :is(h1,h2,h3)+p{margin-top:.5em}
-.message pre{max-width:100%}
-.message pre button{padding-inline:7px;border-radius:8px}
-.message pre.wrap code{white-space:pre-wrap;overflow-wrap:anywhere}
-.message pre:has(.wrap-toggle){padding-top:0}
-.message pre .wrap-toggle[aria-pressed=true]{color:var(--fg);background:var(--hover)}
-"""
-
-JS = r"""
-const reader=document.querySelector('#reader');
-function readDetail(title,body){
- reader.querySelector('strong').textContent=title;
- reader.querySelector('div').replaceChildren(body);
- reader.showModal();
-}
-reader.onclose=()=>reader.querySelector('div').replaceChildren();
-for(const link of document.querySelectorAll('.message a.attachment')){
- const match=/^objects\/[a-f0-9]{2}\/[a-f0-9]{64}\.(pdf|mp4|webm|mp3|wav|ogg|m4a|flac)$/.exec(link.getAttribute('href'));
- if(!match)continue;
- const tag=match[1]==='pdf'?'iframe':['mp4','webm'].includes(match[1])?'video':'audio';
- const btn=document.createElement('button');
- btn.className='preview-file';btn.textContent=tag==='iframe'?tr('Vorschau','Preview'):tr('Abspielen','Play');
- btn.onclick=()=>{
-  const el=document.createElement(tag);el.src=link.href;el.title=link.textContent;el.controls=true;
-  readDetail(link.textContent,el);
-  if(tag!=='iframe')el.play().catch(()=>{});
- };
- link.after(btn);
-}
-reader.onclick=e=>{if(e.target===reader)reader.close()};
-for(const el of document.querySelectorAll('.message button.entity,.message button.citation')){
- el.onclick=()=>el.classList.contains('entity')
-   ? readDetail(el.textContent,el.dataset.info)
-   : readDetail(tr('Quellen','Sources'),el.nextElementSibling.content.cloneNode(true));
-}
-for(const img of document.querySelectorAll('.message img[src^="objects/"]')){
- if(img.closest('a'))continue;
- img.tabIndex=0;
- img.setAttribute('role','button');
- img.setAttribute('aria-label',tr('Bild vergrößern ','Enlarge image ')+img.alt);
- img.onclick=()=>{
-  const large=new Image();
-  large.src=img.src;large.alt=img.alt;
-  readDetail(img.alt||tr('Bild','Image'),large);
- };
- img.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();img.click()}};
-}
-for(const pre of document.querySelectorAll('.message pre:has(code)')){
- const toggle=document.createElement('button');
- toggle.className='wrap-toggle';toggle.textContent=tr('Umbruch','Wrap lines');toggle.style.float='right';
- toggle.setAttribute('aria-pressed','false');
- toggle.onclick=()=>toggle.setAttribute('aria-pressed',String(pre.classList.toggle('wrap')));
- pre.prepend(toggle);
-}
-for(const table of document.querySelectorAll('.message table')){
- const btn=document.createElement('button');
- btn.className='table-copy';btn.textContent=tr('Tabelle kopieren','Copy table');
- btn.onclick=async()=>{
-  const rows=Array.from(table.rows,row=>Array.from(row.cells,cell=>cell.innerText.replace(/[\t\n]+/g,' ')).join('\t'));
-  await navigator.clipboard.writeText(rows.join('\n'));
-  btn.textContent=tr('Kopiert','Copied');setTimeout(()=>btn.textContent=tr('Tabelle kopieren','Copy table'),1300);
- };
- table.after(btn);
-}
-"""

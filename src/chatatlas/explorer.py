@@ -13,80 +13,44 @@ from .language import tr
 from .media import IMAGES, MIMES
 
 GUIDE = {
-    "id": ("Eindeutige Kennung dieses Eintrags.", "Unique identifier for this record."),
-    "title": ("Angezeigter Titel.", "Display title."),
-    "conversation_id": ("Zugehöriger Chat.", "Related conversation."),
-    "create_time": ("Zeitpunkt der Erstellung.", "Creation time."),
-    "update_time": ("Zeitpunkt der letzten Änderung.", "Last update time."),
-    "current_node": (
-        "Letzte Nachricht des ausgewählten Verlaufs.",
-        "Last message on the selected branch.",
-    ),
-    "mapping": (
-        "Nachrichtenbaum mit einer Kennung pro Knoten.",
-        "Message tree indexed by node ID.",
-    ),
-    "parent": ("Kennung des übergeordneten Knotens.", "ID of the parent node."),
-    "children": (
-        "Direkte Folgeeinträge im Verlauf.",
-        "Direct descendants in the conversation.",
-    ),
-    "message": ("Inhalt und Metadaten der Nachricht.", "Message content and metadata."),
-    "author": ("Urheber der Nachricht.", "Message author."),
-    "role": (
-        "Rolle im Gespräch, etwa user oder assistant.",
-        "Conversation role, such as user or assistant.",
-    ),
-    "content": ("Inhalt des Eintrags.", "Contents of this record."),
-    "parts": (
-        "Geordnete Text- und Medienbestandteile.",
-        "Ordered text and media parts.",
-    ),
-    "asset_pointer": (
-        "Verweis auf eine exportierte Datei.",
-        "Reference to an exported file.",
-    ),
-    "metadata": (
-        "Zusätzliche Angaben zum Eintrag.",
-        "Additional information about this record.",
-    ),
-    "model_slug": ("Aufgezeichnete Modellbezeichnung.", "Recorded model name."),
-    "default_model_slug": (
-        "Standardmodell dieses Chats.",
-        "Default model for this conversation.",
-    ),
-    "resolved_model_slug": (
-        "Tatsächlich verwendetes Modell laut Export.",
-        "Actual model used, as recorded in the export.",
-    ),
-    "content_references": (
-        "Quellen und Verweise im Antworttext.",
-        "Sources and references in the reply.",
-    ),
-    "attachments": ("Angehängte Dateien.", "Attached files."),
-    "file_id": ("Kennung einer Datei.", "File identifier."),
-    "file_name": ("Ursprünglicher Dateiname.", "Original filename."),
-    "settings": ("Gespeicherte Kontoeinstellungen.", "Saved account settings."),
-    "turns": (
-        "Beiträge der Codex-Aufgabe in zeitlicher Reihenfolge.",
-        "Codex turns in chronological order.",
-    ),
-    "input_items": ("Eingaben und Kontext eines Auftrags.", "Task inputs and context."),
-    "output_items": ("Ergebnisse eines Auftrags.", "Task results."),
-    "turn_status": ("Bearbeitungsstand der Aufgabe.", "Task status."),
-    "branch_name": ("Zugehöriger Git-Branch.", "Associated Git branch."),
-    "is_archived": ("Archivierungsstatus des Chats.", "Whether the chat is archived."),
-    "archived": ("Archivierungsstatus.", "Archive status."),
-    "is_visually_hidden_from_conversation": (
-        "In der normalen Chatansicht ausgeblendeter Eintrag.",
-        "Hidden in the standard chat view.",
-    ),
-    "text": ("Textinhalt.", "Text content."),
-    "type": ("Art des Datensatzes.", "Record type."),
-    "url": ("Adresse eines verknüpften Inhalts.", "Linked resource address."),
-    "name": ("Bezeichnung des Eintrags.", "Record name."),
-    "diff": ("Codeänderungen als Patch.", "Code changes as a patch."),
-    "content_type": ("Format des Inhalts.", "Content format."),
+    "id": "unique_identifier_for_this_record",
+    "title": "display_title",
+    "conversation_id": "related_conversation",
+    "create_time": "creation_time",
+    "update_time": "last_update_time",
+    "current_node": "last_message_on_the_selected_branch",
+    "mapping": "message_tree_indexed_by_node_id",
+    "parent": "id_of_the_parent_node",
+    "children": "direct_descendants_in_the_conversation",
+    "message": "message_content_and_metadata",
+    "author": "message_author",
+    "role": "conversation_role_such_as_user_or_assistant",
+    "content": "contents_of_this_record",
+    "parts": "ordered_text_and_media_parts",
+    "asset_pointer": "reference_to_an_exported_file",
+    "metadata": "additional_information_about_this_record",
+    "model_slug": "recorded_model_name",
+    "default_model_slug": "default_model_for_this_conversation",
+    "resolved_model_slug": "actual_model_used_as_recorded_in_the_export",
+    "content_references": "sources_and_references_in_the_reply",
+    "attachments": "attached_files",
+    "file_id": "file_identifier",
+    "file_name": "original_filename",
+    "settings": "saved_account_settings",
+    "turns": "codex_turns_in_chronological_order",
+    "input_items": "task_inputs_and_context",
+    "output_items": "task_results",
+    "turn_status": "task_status",
+    "branch_name": "associated_git_branch",
+    "is_archived": "whether_the_chat_is_archived",
+    "archived": "archive_status",
+    "is_visually_hidden_from_conversation": "hidden_in_the_standard_chat_view",
+    "text": "text_content",
+    "type": "record_type",
+    "url": "linked_resource_address",
+    "name": "record_name",
+    "diff": "code_changes_as_a_patch",
+    "content_type": "content_format",
 }
 
 
@@ -134,7 +98,7 @@ def definitions(root, m, name):
 
 def describe(fields, path, key):
     if key in GUIDE:
-        return tr(*GUIDE[key])
+        return tr(GUIDE[key])
     prefix = ""
     for part in path:
         if isinstance(part, int):
@@ -145,10 +109,7 @@ def describe(fields, path, key):
     label = prefix + "." + key if prefix else key
     return fields.get(
         label,
-        tr(
-            "Keine dokumentierte Bedeutung verfügbar.",
-            "No description available for this field.",
-        ),
+        tr("no_description_available_for_this_field"),
     )
 
 
@@ -164,9 +125,9 @@ def files(m):
 
 def compact(value):
     if isinstance(value, dict):
-        return f"{len(value)} {tr('Feld', 'field') if len(value) == 1 else tr('Felder', 'fields')}"
+        return f"{len(value)} {tr('field') if len(value) == 1 else tr('fields')}"
     if isinstance(value, list):
-        return f"{len(value)} {tr('Eintrag', 'entry') if len(value) == 1 else tr('Einträge', 'entries')}"
+        return f"{len(value)} {tr('entry') if len(value) == 1 else tr('entries')}"
     return h(json.dumps(value, ensure_ascii=False))
 
 
@@ -175,7 +136,7 @@ def explorer(root, m, args):
     name = args.get("entry", "")
     if name not in entries:
         out = [
-            f'<h1>{tr("Exportdateien", "Export files")}</h1><p>{tr("Gesicherte Dateien und einzeln abgelegte Chat-JSONs. Rohdaten können persönliche Angaben enthalten.", "Archived files and individual chat records. Raw data may contain personal information.")}</p><input class="local-query" type="search" placeholder="{tr("Name oder Pfad filtern", "Filter by name or path")}" aria-label="{tr("Exportdateien filtern", "Filter export files")}">'
+            f'<h1>{tr("export_files")}</h1><p>{tr("archived_files_and_individual_chat_records_raw_data_ma")}</p><input class="local-query" type="search" placeholder="{tr("filter_by_name_or_path")}" aria-label="{tr("filter_export_files")}">'
         ]
         for path, (_, label) in sorted(entries.items()):
             out.append(
@@ -184,10 +145,10 @@ def explorer(root, m, args):
         return "".join(out)
     obj, label = entries[name]
     file = root / obj
-    out = f'<a class="pill" href="?explorer=1">← {tr("Exportdateien", "Export files")}</a><h1>{h(str(label))}</h1><p>{h(name)} · {file.stat().st_size:,} Bytes</p>'
+    out = f'<a class="pill" href="?explorer=1">← {tr("export_files")}</a><h1>{h(str(label))}</h1><p>{h(name)} · {file.stat().st_size:,} Bytes</p>'
     ext = file.suffix.lower()
     if obj.startswith("objects/"):
-        out += f'<a class="pill" href="{h(obj)}" download="{h(str(label))}">{tr("Original speichern", "Save original")}</a>'
+        out += f'<a class="pill" href="{h(obj)}" download="{h(str(label))}">{tr("save_original")}</a>'
         if ext in IMAGES:
             return (
                 out
@@ -210,10 +171,7 @@ def explorer(root, m, args):
         ".js",
         ".css",
     ):
-        return out + tr(
-            "<p>Für dieses Format ist keine Vorschau verfügbar.</p>",
-            "<p>No preview available for this format.</p>",
-        )
+        return out + tr("p_no_preview_available_for_this_format_p")
     view = args.get(
         "view",
         "tree" if ext in (".json", ".jsonl") else "table" if ext == ".csv" else "raw",
@@ -221,9 +179,9 @@ def explorer(root, m, args):
     base = {"explorer": 1, "entry": name}
     if args.get("path"):
         base["path"] = args["path"]
-    modes = {"raw": tr("Rohansicht", "Raw")}
+    modes = {"raw": tr("raw")}
     if ext in (".json", ".jsonl", ".csv"):
-        modes = {"tree": tr("Baum", "Tree"), "table": tr("Tabelle", "Table"), **modes}
+        modes = {"tree": tr("tree"), "table": tr("table"), **modes}
     out += (
         '<nav class="tools">'
         + "".join(
@@ -248,20 +206,13 @@ def explorer(root, m, args):
     try:
         raw = file.read_text(encoding="utf-8-sig")
         if ext == ".csv":
-            data = list(
-                csv.DictReader(
-                    io.StringIO(raw), restkey=tr("Weitere Spalten", "More columns")
-                )
-            )
+            data = list(csv.DictReader(io.StringIO(raw), restkey=tr("more_columns")))
         elif ext == ".jsonl":
             data = [json.loads(line) for line in raw.splitlines() if line.strip()]
         else:
             data = json.loads(raw)
     except (ValueError, csv.Error, RecursionError):
-        return out + tr(
-            "<p>Datei nicht lesbar. Bitte Rohansicht öffnen.</p>",
-            "<p>Unable to read this file. Open the raw view.</p>",
-        )
+        return out + tr("p_unable_to_read_this_file_open_the_raw_view_p")
     path = json.loads(args.get("path", "[]"))
     if not isinstance(path, list) or len(path) > 512:
         raise ValueError()
@@ -269,7 +220,7 @@ def explorer(root, m, args):
     def target(parts, mode=view):
         return link(**dict(base, view=mode, path=json.dumps(parts)))
 
-    out += f'<div class="crumb"><a href="{target([])}">{tr("Wurzel", "Root")}</a>'
+    out += f'<div class="crumb"><a href="{target([])}">{tr("root")}</a>'
     for n, key in enumerate(path):
         if (
             isinstance(data, dict)
@@ -299,7 +250,7 @@ def explorer(root, m, args):
             or isinstance(value, str)
             and len(value) > 300
         ):
-            return f'<a class="pill" href="{target(parts, "tree")}">{compact(value) if not isinstance(value, str) else tr("Volltext", "Full text")} ›</a>'
+            return f'<a class="pill" href="{target(parts, "tree")}">{compact(value) if not isinstance(value, str) else tr("full_text")} ›</a>'
         return compact(value)
 
     columns = list(
@@ -317,7 +268,7 @@ def explorer(root, m, args):
         for key in part:
             value = data[key]
             if isinstance(value, (list, dict)):
-                out += f'<details><summary>{h(str(key))} <small>{compact(value)}</small></summary><a class="pill" href="{target(path + [key])}">{tr("Zweig öffnen", "Open branch")} →</a>'
+                out += f'<details><summary>{h(str(key))} <small>{compact(value)}</small></summary><a class="pill" href="{target(path + [key])}">{tr("open_branch")} →</a>'
                 for child in (
                     list(value)[:12]
                     if isinstance(value, dict)
@@ -335,7 +286,7 @@ def explorer(root, m, args):
         and all(isinstance(data[i], dict) for i in part)
     ):
         head = "".join(f"<th>{h(k)}</th>" for k in columns)
-        out += f'<div class="message"><table><thead><tr><th>{tr("Schlüssel", "Key")}</th>{head}</tr></thead><tbody>'
+        out += f'<div class="message"><table><thead><tr><th>{tr("key")}</th>{head}</tr></thead><tbody>'
         for i in part:
             cells = "".join(
                 "<td>"
@@ -347,7 +298,7 @@ def explorer(root, m, args):
         out += "</tbody></table></div>"
     else:
         columns = [k for k in part if isinstance(k, str)]
-        out += f'<div class="message"><table><thead><tr><th>{tr("Feld", "Field")}</th><th>{tr("Wert", "Value")}</th></tr></thead><tbody>'
+        out += f'<div class="message"><table><thead><tr><th>{tr("field_2")}</th><th>{tr("value")}</th></tr></thead><tbody>'
         for i in part:
             out += f"<tr><td>{h(str(i))}</td><td>{cell(data[i], path + [i])}</td></tr>"
         out += "</tbody></table></div>"
@@ -360,10 +311,7 @@ def explorer(root, m, args):
             and columns == list(data[part[0]])
         ):
             path_for_fields = path + [part[0]]
-        out += tr(
-            '<details class="info"><summary>Was bedeuten die Felder?</summary><dl>',
-            '<details class="info"><summary>Field descriptions</summary><dl>',
-        )
+        out += tr("details_class_info_summary_field_descriptions_summary")
         for key in columns:
             out += (
                 f"<dt>{h(key)}</dt><dd>{h(describe(fields, path_for_fields, key))}</dd>"
@@ -374,17 +322,17 @@ def explorer(root, m, args):
 
 def pager(base, view, page, more):
     prev = (
-        f'<a href="{link(**base, view=view, p=page - 1)}">← {tr("Zurück", "Previous")}</a>'
+        f'<a href="{link(**base, view=view, p=page - 1)}">← {tr("previous")}</a>'
         if page
         else ""
     )
     following = (
-        f'<a href="{link(**base, view=view, p=page + 1)}">{tr("Weiter", "Next")} →</a>'
+        f'<a href="{link(**base, view=view, p=page + 1)}">{tr("next")} →</a>'
         if more
         else ""
     )
     return (
-        f'<nav class="tools">{prev} {tr("Seite", "Page")} {page + 1} {following}</nav>'
+        f'<nav class="tools">{prev} {tr("page")} {page + 1} {following}</nav>'
         if prev or following
         else ""
     )

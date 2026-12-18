@@ -179,6 +179,10 @@ Die Gesprächsansicht rendert das gespeicherte JSON lokal mit Markdown,
 Syntaxfarben und MathML. Externe Quellen werden nur beim Anklicken geöffnet.
 Nicht alle interaktiven ChatGPT-Elemente und Quellen sind im Export enthalten.
 
+## Technik
+
+Flask stellt das Archiv lokal bereit. Jinja rendert die Chatansicht und HTMX aktualisiert Navigation und Suchvorschläge. Skripte, Stylesheets und Übersetzungen liegen im Python-Paket. Die Anwendung benötigt weder ein CDN noch Node.js. Bestehende Archive lassen sich direkt öffnen.
+
 ## Chats und Medien löschen
 
 Öffne den Chat und klicke oben auf den Papierkorb. Für eine Datei wähle

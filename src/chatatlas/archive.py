@@ -161,7 +161,7 @@ def names(data):
 
 def read_export(entries, stage, root, manifest, report, explicit=None, changes=None):
     report(
-        tr("Metadaten lesen", "Reading metadata"),
+        tr("reading_metadata"),
         0,
         0,
         files=0,
@@ -209,7 +209,7 @@ def read_export(entries, stage, root, manifest, report, explicit=None, changes=N
         (shards if SHARD.fullmatch(Path(entry[0]).name) else assets).append(entry)
     for number, (path, opener) in enumerate(shards):
         report(
-            tr("Chatdateien lesen", "Reading conversation files"),
+            tr("reading_conversation_files"),
             number,
             len(shards),
             files=number,
@@ -239,9 +239,7 @@ def read_export(entries, stage, root, manifest, report, explicit=None, changes=N
             for c in rows:
                 cid = c.get("conversation_id") or c.get("id")
                 if not cid or not isinstance(c.get("mapping"), dict):
-                    raise ValueError(
-                        f"{tr('Chat ohne ID oder mapping in', 'Chat missing an ID or mapping in')} {path}"
-                    )
+                    raise ValueError(f"{tr('chat_missing_an_id_or_mapping_in')} {path}")
                 cid = str(cid)
                 if cid in blocked_chats:
                     excluded += 1
@@ -251,9 +249,7 @@ def read_export(entries, stage, root, manifest, report, explicit=None, changes=N
                 shard_ids.append(cid)
                 existing = root / "chats" / key(cid) / "conversation.json"
                 if cid in chats and chats[cid].read_text() != serialized:
-                    raise ValueError(
-                        f"{tr('Widersprüchliche Chat-ID', 'Conflicting chat ID')} {cid}"
-                    )
+                    raise ValueError(f"{tr('conflicting_chat_id')} {cid}")
                 digest = hashlib.sha256(serialized.encode()).hexdigest()
                 changes.chats[cid] = digest
                 prior = (changes.baseline or {}).get("chats", {}).get(cid)
@@ -266,26 +262,21 @@ def read_export(entries, stage, root, manifest, report, explicit=None, changes=N
                     write(dest, serialized)
                 chats[cid] = dest
                 report(
-                    tr("Chatdateien lesen", "Reading conversation files"),
+                    tr("reading_conversation_files"),
                     number,
                     len(shards),
                     found=len(chats),
                 )
             del rows
     report(
-        tr("Chatdateien lesen", "Reading conversation files"),
+        tr("reading_conversation_files"),
         len(shards),
         len(shards),
         files=len(shards),
         found=len(chats),
     )
     if not chats and not excluded:
-        raise ValueError(
-            tr(
-                "Keine Chats in conversations.json oder conversations-NNN.json gefunden.",
-                "No chats found in conversations.json or conversations-NNN.json.",
-            )
-        )
+        raise ValueError(tr("no_chats_found_in_conversations_json_or_conversations"))
     seen = {}
     pending = []
     for path, opener in assets:
@@ -308,7 +299,7 @@ def read_export(entries, stage, root, manifest, report, explicit=None, changes=N
     skipped = changes.reused
     assets = pending
     report(
-        tr("Anhänge und weitere Dateien lesen", "Reading attachments and other files"),
+        tr("reading_attachments_and_other_files"),
         0,
         len(assets),
     )
@@ -327,10 +318,7 @@ def read_export(entries, stage, root, manifest, report, explicit=None, changes=N
             for done, job in enumerate(as_completed(jobs), 1):
                 job.result()
                 report(
-                    tr(
-                        "Anhänge und weitere Dateien lesen",
-                        "Reading attachments and other files",
-                    ),
+                    tr("reading_attachments_and_other_files"),
                     done,
                     len(assets),
                     files=len(shards) + skipped + done,
@@ -354,9 +342,7 @@ def read_export(entries, stage, root, manifest, report, explicit=None, changes=N
                     else:
                         obj = publish_blob(staged, stage, root, label)
                     if path in seen and seen[path] != obj:
-                        raise ValueError(
-                            f"{tr('Doppelter Dateiname', 'Duplicate file name')} {path}"
-                        )
+                        raise ValueError(f"{tr('duplicate_file_name')} {path}")
                     changes.files[path] = obj
                     changes.cache.setdefault(path, {})["object"] = obj
                     seen[path] = obj
@@ -366,7 +352,7 @@ def read_export(entries, stage, root, manifest, report, explicit=None, changes=N
             for job in jobs:
                 job.cancel()
     report(
-        tr("Anhänge und weitere Dateien lesen", "Reading attachments and other files"),
+        tr("reading_attachments_and_other_files"),
         len(assets),
         len(assets),
         files=len(entries),
@@ -512,9 +498,7 @@ def render(c, info, folder, lookup, *, selected=None, blocked=()):
         node = leaf
         while node is not None:
             if node in seen or node not in nodes:
-                raise ValueError(
-                    f"{tr('Ungültiger Nachrichtenbaum in', 'Invalid message tree in')} {info['id']}"
-                )
+                raise ValueError(f"{tr('invalid_message_tree_in')} {info['id']}")
             seen.add(node)
             chain.append(nodes[node].get("message"))
             node = nodes[node].get("parent")
@@ -540,11 +524,7 @@ def render(c, info, folder, lookup, *, selected=None, blocked=()):
                 if not item:
                     missing.add(fid)
                     links.append(
-                        (
-                            "⚠ Datei fehlt · "
-                            if selected is None
-                            else tr("⚠ Datei fehlt · ", "⚠ Missing file · ")
-                        )
+                        ("⚠ Datei fehlt · " if selected is None else tr("missing_file"))
                         + fid
                     )
                     continue
@@ -626,7 +606,7 @@ def render(c, info, folder, lookup, *, selected=None, blocked=()):
     if selected is not None:
         raise ValueError("Unbekannter Verlauf")
     if set(nodes) != visited:
-        raise ValueError(tr("Zyklus im Nachrichtenbaum", "Cycle in message tree"))
+        raise ValueError(tr("cycle_in_message_tree"))
     info.update(
         missing=sorted(missing),
         attachments=linked,
@@ -665,17 +645,14 @@ def prepare(root, stage, entries, report):
     explicit = set()
     chats = read_export(entries, stage, root, manifest, report, explicit, changes)
     report(
-        tr(
-            "Projekte mit lokaler App abgleichen",
-            "Matching projects with the local app",
-        ),
+        tr("matching_projects_with_the_local_app"),
         0,
         0,
     )
     status = sync_projects(manifest, manifest["chats"].keys() | chats.keys(), explicit)
     print(status)
     report(
-        tr("Projektabgleich abgeschlossen", "Project matching complete"),
+        tr("project_matching_complete"),
         1,
         1,
         projectSync=status,
@@ -696,7 +673,7 @@ def prepare(root, stage, entries, report):
             )
         ids = sorted(previous | chats.keys())
         report(
-            tr("Chats aufbereiten", "Processing chats"),
+            tr("processing_chats"),
             0,
             len(ids),
             chats=0,
@@ -731,7 +708,7 @@ def prepare(root, stage, entries, report):
                 )
             ):
                 report(
-                    tr("Chats aufbereiten", "Processing chats"),
+                    tr("processing_chats"),
                     number,
                     len(ids),
                     chats=number,
@@ -789,7 +766,7 @@ def prepare(root, stage, entries, report):
                 )
             catalog[cid] = info
             report(
-                tr("Chats aufbereiten", "Processing chats"),
+                tr("processing_chats"),
                 number,
                 len(ids),
                 chats=number,
@@ -798,7 +775,7 @@ def prepare(root, stage, entries, report):
     if indexed and not changes.rendered:
         (stage / "search.sqlite").unlink(missing_ok=True)
     changes.finish(report)
-    report(tr("Index schreiben", "Writing index"), 0, 0)
+    report(tr("writing_index"), 0, 0)
     save_catalog(stage, manifest)
     write(stage / ".gitignore", "/objects/\n/search.sqlite*\n.DS_Store\n")
     stats(manifest)
@@ -825,9 +802,7 @@ def save_catalog(stage, manifest):
 def apply_projects(root, projects):
     """Attach verified ChatGPT IDs without changing message bodies or the search index."""
     if git(root, "status", "--porcelain"):
-        raise ValueError(
-            tr("Archiv hat lokale Änderungen", "The archive has local changes")
-        )
+        raise ValueError(tr("the_archive_has_local_changes"))
     m = load(root)
     with tempfile.TemporaryDirectory(dir=root.parent) as tmp:
         stage = Path(tmp)
@@ -880,7 +855,7 @@ def stats(m):
     missing = sum(len(i["missing"]) for i in items)
     objects = {i["object"] for i in m["files"].values()}
     print(
-        f"{len(items)} {tr('Chats ·', 'chats ·')} {len(objects)} {tr('Dateiobjekte', 'file objects')} · {missing} {tr('fehlende Verweise', 'missing references')}"
+        f"{len(items)} {tr('chats')} {len(objects)} {tr('file_objects')} · {missing} {tr('missing_references')}"
     )
     from collections import Counter
 
@@ -890,7 +865,7 @@ def stats(m):
         if path.lower().endswith(".dat")
     )
     if types:
-        print(tr("DAT-Dateien", "DAT files"), dict(types))
+        print(tr("dat_files"), dict(types))
     for i in items:
         if i["missing"]:
             print(i["folder"], *i["missing"])
@@ -900,27 +875,12 @@ def convert(root, paths, preview, report=lambda *args, **kwargs: None):
     if any(
         p.is_dir() and (root.is_relative_to(p) or p.is_relative_to(root)) for p in paths
     ):
-        raise ValueError(
-            tr(
-                "Quelle und Archiv getrennt halten",
-                "Keep the source and archive directories separate",
-            )
-        )
+        raise ValueError(tr("keep_the_source_and_archive_directories_separate"))
     if root.exists() and any(root.iterdir()):
         if not (root / ".git").is_dir() or not (root / "manifest.json").is_file():
-            raise ValueError(
-                tr(
-                    "Bitte leeren Archivordner auswählen",
-                    "Select an empty archive folder",
-                )
-            )
+            raise ValueError(tr("select_an_empty_archive_folder"))
         if git(root, "status", "--porcelain"):
-            raise ValueError(
-                tr(
-                    "Lokale Änderungen im Archiv zuerst prüfen",
-                    "Review local archive changes first",
-                )
-            )
+            raise ValueError(tr("review_local_archive_changes_first"))
     with tempfile.TemporaryDirectory() as tmp, source(paths) as entries:
         stage = Path(tmp)
         changes = prepare(root, stage, entries, report)
@@ -929,7 +889,7 @@ def convert(root, paths, preview, report=lambda *args, **kwargs: None):
         root.mkdir(parents=True, exist_ok=True)
         if not (root / ".git").exists():
             git(root, "init", "-q", "-b", "main")
-        report(tr("Archiv speichern", "Saving archive"), 0, 0)
+        report(tr("saving_archive"), 0, 0)
         # Install objects before publishing any references to them.
         for obj in stage.glob("objects/*/*"):
             dest = root / obj.relative_to(stage)
@@ -941,7 +901,7 @@ def convert(root, paths, preview, report=lambda *args, **kwargs: None):
                     branch.unlink()
         pending = [f for f in stage.rglob("*") if f.is_file()]
         for number, file in enumerate(pending):
-            report(tr("Archiv speichern", "Saving archive"), number, len(pending))
+            report(tr("saving_archive"), number, len(pending))
             dest = root / file.relative_to(stage)
             if (
                 dest.exists()
@@ -951,7 +911,7 @@ def convert(root, paths, preview, report=lambda *args, **kwargs: None):
                 continue
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.move(file, dest)
-        report(tr("Git-Version sichern", "Saving Git revision"), 0, 0)
+        report(tr("saving_git_revision"), 0, 0)
         git(
             root,
             "add",
@@ -973,17 +933,15 @@ def convert(root, paths, preview, report=lambda *args, **kwargs: None):
                 "-qm",
                 "ChatGPT-Import " + datetime.date.today().isoformat(),
             )
-            print(tr("Gesichert", "Saved"), git(root, "rev-parse", "--short", "HEAD"))
+            print(tr("saved"), git(root, "rev-parse", "--short", "HEAD"))
         else:
-            print(tr("Unverändert", "Unchanged"))
+            print(tr("unchanged"))
         changes.save()
 
 
 def verify(root, m):
     if git(root, "status", "--porcelain"):
-        raise ValueError(
-            tr("Archiv hat lokale Änderungen", "The archive has local changes")
-        )
+        raise ValueError(tr("the_archive_has_local_changes"))
     git(root, "fsck", "--no-progress")
     objects = {row["object"] for row in m["files"].values()}
     for revision in git(root, "log", "--format=%H", "--", "manifest.json").splitlines():
@@ -998,30 +956,18 @@ def verify(root, m):
     for obj in objects:
         if Path(obj).stem in blocked:
             if (root / obj).exists():
-                raise ValueError(
-                    tr(
-                        "Gelöschte Datei weiterhin vorhanden",
-                        "Deleted file still present",
-                    )
-                )
+                raise ValueError(tr("deleted_file_still_present"))
             continue
         with (root / obj).open("rb") as f:
             if hashlib.file_digest(f, "sha256").hexdigest() != Path(obj).stem:
-                raise ValueError(
-                    f"{tr('Prüfsumme falsch für', 'Checksum mismatch for')} {obj}"
-                )
+                raise ValueError(f"{tr('checksum_mismatch_for')} {obj}")
     with contextlib.closing(database(root)) as db:
         if db.execute("pragma integrity_check").fetchone()[0] != "ok" or set(
             m["chats"]
         ) != {i[0] for i in db.execute("select id from chats")}:
-            raise ValueError(tr("Suchindex beschädigt", "Corrupt search index"))
+            raise ValueError(tr("corrupt_search_index"))
     stats(m)
-    print(
-        tr(
-            "Git, Suchindex und Objekt-Prüfsummen geprüft",
-            "Git, search index and object checksums verified",
-        )
-    )
+    print(tr("git_search_index_and_object_checksums_verified"))
 
 
 def main():
@@ -1114,12 +1060,7 @@ def main():
                 if args.action == "backup":
                     subprocess.run(["restic", "backup", str(root)], check=True)
     except BlockingIOError:
-        parser.error(
-            tr(
-                "Archiv in Benutzung. Viewer zuerst schließen.",
-                "Archive in use. Close the viewer first.",
-            )
-        )
+        parser.error(tr("archive_in_use_close_the_viewer_first"))
     except (
         ValueError,
         OSError,
