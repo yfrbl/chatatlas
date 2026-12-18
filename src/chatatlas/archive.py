@@ -517,6 +517,7 @@ def render(c, info, folder, lookup, *, selected=None, blocked=()):
             body, refs = messages[id(msg)]
             links = []
             images = {}
+            downloads = {}
             for fid, label in refs.items():
                 item = lookup.get(fid)
                 if fid in blocked:
@@ -546,6 +547,8 @@ def render(c, info, folder, lookup, *, selected=None, blocked=()):
                     Path(title).suffix.lower() == ".avif"
                     and Path(target).suffix == ".dat"
                 )
+                if selected is not None:
+                    downloads[fid] = (target, title)
                 if image:
                     title = re.sub(r"[\r\n\\\[\]]", " ", title)
                     images[fid] = f"![{title}]({target})"
@@ -576,7 +579,7 @@ def render(c, info, folder, lookup, *, selected=None, blocked=()):
                 body, links = "", []
             if images:
                 placed = set()
-                if role == "assistant":
+                if role == "assistant" or (selected is not None and role == "user"):
                     body, placed = inline_images(
                         msg, body, images, rich=selected is not None
                     )
@@ -589,6 +592,14 @@ def render(c, info, folder, lookup, *, selected=None, blocked=()):
             if body or links:
                 if selected is not None:
                     meta = dict(msg.get("metadata") or {})
+                    meta["_downloads"] = downloads
+                    recipient = msg.get("recipient")
+                    meta["_tool_call"] = (
+                        role == "assistant"
+                        and isinstance(recipient, str)
+                        and recipient not in ("", "all", "user")
+                        and (msg.get("content") or {}).get("content_type") == "code"
+                    )
                     meta.update(_message_id=msg.get("id"), _time=msg.get("create_time"))
                     turns.append((role, body, links, meta))
                     continue

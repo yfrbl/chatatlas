@@ -13,15 +13,63 @@ from pygments.formatters import HtmlFormatter
 from pygments.lexers import get_lexer_by_name
 from pygments.util import ClassNotFound
 
+from . import widgets
 from .language import tr
 
 MARKER = re.compile(r"\ue200([^\ue200\ue201]*)\ue201")
 
 
+# Match export control syntax only in prose. Markdown's code tokens stay literal.
+PLACEHOLDER = re.compile(
+    r":{1,2}(?:contentReference\[oaicite:\d+\]|chatgpt-content-reference)"
+    r"\{[^{}\n]{0,1024}\}|【\d+†[^】\n]{1,140}】"
+)
+DECORATION = frozenset("\ue203\ue204\ue206")
+
+
+def writing_block(state, startLine, endLine, silent):
+    """Render a complete ChatGPT writing block while keeping its body as Markdown."""
+    if state.env.get("literal_controls") or state.is_code_block(startLine):
+        return False
+
+    def line(n):
+        return state.src[state.bMarks[n] + state.tShift[n] : state.eMarks[n]].rstrip()
+
+    opening = line(startLine)
+    xml = opening.startswith("<WritingBlock ") and opening.endswith(">")
+    if not xml and not re.fullmatch(r":::writing\{[^\n]*\}", opening):
+        return False
+    close = "</WritingBlock>" if xml else ":::"
+    for end in range(startLine + 1, endLine):
+        if line(end).strip() == close and not state.is_code_block(end):
+            break
+    else:
+        if not xml and "id=" not in opening:
+            return False
+        end = endLine
+    if not silent:
+        token = state.push("writing_open", "div", 1)
+        token.attrSet("class", "writing-block")
+        token.map = [startLine, min(endLine, end + 1)]
+        subject = re.search(r'\bsubject="([^"]+)"', opening)
+        if subject:
+            state.push("strong_open", "strong", 1)
+            state.push("text", "", 0).content = subject[1]
+            state.push("strong_close", "strong", -1)
+        previous = state.lineMax
+        state.lineMax = end
+        state.md.block.tokenize(state, startLine + 1, end)
+        state.lineMax = previous
+        state.push("writing_close", "div", -1)
+        state.line = min(endLine, end + 1)
+    return True
+
+
 def references(metadata):
     """Index both direct and grouped references without fetching external data."""
     by_id, by_marker = {}, {}
-    for ref in metadata.get("content_references") or []:
+    refs = metadata.get("content_references")
+    for idx, ref in enumerate(refs if isinstance(refs, list) else []):
         if not isinstance(ref, dict):
             continue
         items = (
@@ -31,8 +79,10 @@ def references(metadata):
         )
         if not items:
             items = [ref]
-        if isinstance(ref.get("matched_text"), str):
+        if isinstance(ref.get("matched_text"), str) and ref["matched_text"]:
             by_marker[ref["matched_text"]] = items
+        else:
+            by_marker[f"index={idx}"] = items
         for item in items:
             keys = item.get("refs") or [item.get("ref_id")]
             for key in keys if isinstance(keys, list) else []:
@@ -53,9 +103,41 @@ def domain(url):
 
 
 def marker_rule(state, silent):
-    match = MARKER.match(state.src, state.pos, state.posMax)
-    if not match:
+    if state.env.get("literal_controls"):
         return False
+    if state.src[state.pos] in DECORATION:
+        state.pos += 1
+        return True
+    if widgets.inline(state, silent):
+        return True
+    match = re.compile(r"<(FileCite|Cite)\s+ref(?:s|_id)?=([^>]+?)\s*/>").match(
+        state.src, state.pos, state.posMax
+    )
+    if match:
+        if not silent:
+            token = state.push("reference", "", 0)
+            token.content = (
+                "\ue200"
+                + match[1].lower()
+                + "\ue202"
+                + "\ue202".join(re.findall(r'"(\w+)"', match[2]))
+                + "\ue201"
+            )
+            token.meta["widget_citation"] = True
+            token.meta["nested"] = bool(state.linkLevel)
+        state.pos = match.end()
+        return True
+    match = MARKER.match(state.src, state.pos, state.posMax)
+    if not match and state.src.startswith("\ue200image_group\ue202", state.pos):
+        # A truncated image query is not a renderable image.
+        if not silent:
+            state.push("text", "", 0).content = tr("image_unavailable")
+        state.pos = state.posMax
+        return True
+    if not match:
+        match = PLACEHOLDER.match(state.src, state.pos, state.posMax)
+        if not match:
+            return False
     if not silent:
         token = state.push("reference", "", 0)
         token.content = match[0]
@@ -80,6 +162,10 @@ def reference(tokens, idx, options, env):
     kind, *parts = raw[1:-1].split("\ue202")
     by_id, by_marker = env.get("references", ({}, {}))
     items = by_marker.get(raw) or [by_id[k] for k in parts if k in by_id]
+    if not items and not raw.startswith("\ue200"):
+        number = re.search(r"""index\s*=\s*["']?(\d{1,8})""", raw)
+        if number and "source_message_id" not in raw:
+            items = by_marker.get("index=" + number[1], [])
     first = items[0] if items else {}
     if kind == "entity":
         try:
@@ -109,6 +195,8 @@ def reference(tokens, idx, options, env):
             )
         count = f" +{len(sources) - 1}" if len(sources) > 1 else ""
         return f' <button class="citation" type="button" aria-haspopup="dialog">{host}{count}</button><template>{"".join(card(u, i) for u, i in sources.items())}</template>'
+    if kind == "cite" and any(k.startswith("turn") and "file" in k for k in parts):
+        kind = "filecite"
     if kind == "filecite":
         return (
             ' <span class="citation">'
@@ -131,7 +219,15 @@ def reference(tokens, idx, options, env):
                 )
         except (ValueError, RecursionError):
             pass
-    return escape(str(first.get("alt") or first.get("title") or ""))
+    label = first.get("alt") or first.get("title") or first.get("name")
+    if label:
+        return escape(str(label))
+    if kind == "cite" and env.get("search_results"):
+        env["widget_citations"] = True
+        return ""
+    if kind in ("cite", "navlist") or not raw.startswith("\ue200"):
+        return ' <span class="citation">' + tr("source_unavailable") + "</span>"
+    return ""
 
 
 def source_list(env):
@@ -283,19 +379,120 @@ def formula(tokens, idx, *_):
                     "linethickness",
                 )
             }
-        return ET.tostring(root, encoding="unicode", short_empty_elements=False)
+        markup = ET.tostring(root, encoding="unicode", short_empty_elements=False)
+        mode = "inline" if t.markup in (r"\(", "$") else "block"
+        return f'<span class="formula {mode}">{markup}</span>'
     except Exception:  # noqa: BLE001 - malformed TeX must remain readable
         return "<code>" + escape(t.content) + "</code>"
+
+
+def table_with_references(state, startLine, endLine, silent):
+    # A pipe inside an entity's JSON is data, not a Markdown column delimiter.
+    from markdown_it.rules_block import table
+
+    if "\ue200" not in state.src:
+        return table(state, startLine, endLine, silent)
+    original = state.src
+    start = state.bMarks[startLine]
+    if "|" not in original[start : state.eMarks[startLine]] or startLine + 1 >= endLine:
+        return False
+    if not table(state, startLine, endLine, True):
+        return False
+    if silent:
+        return True
+    end = startLine + 2
+    while end < endLine and state.bMarks[end] != state.eMarks[end]:
+        end += 1
+    stop = state.eMarks[end - 1]
+    # Keep offsets intact and restore the literal before inline parsing.
+    if "\ue200" not in original[start:stop] or "\x1f" in original[start:stop]:
+        return table(state, startLine, endLine, silent)
+    state.src = (
+        original[:start]
+        + MARKER.sub(lambda m: m[0].replace("|", "\x1f"), original[start:stop])
+        + original[stop:]
+    )
+    first = len(state.tokens)
+    try:
+        result = table(state, startLine, endLine, silent)
+        for token in state.tokens[first:]:
+            token.content = token.content.replace("\x1f", "|")
+        return result
+    finally:
+        state.src = original
+
+
+def sandbox_link(state, silent):
+    """Some exports leave spaces unescaped in sandbox download targets."""
+    if state.src[state.pos] != "[" or state.linkLevel:
+        return False
+    m = re.compile(r"\[([^\[\]\n]+)\]\((sandbox:/mnt/data/[^)\n]+)\)").match(
+        state.src, state.pos, state.posMax
+    )
+    if not m or " " not in m[2]:
+        return False
+    if not silent:
+        token = state.push("link_open", "a", 1)
+        token.attrSet("href", m[2])
+        state.push("text", "", 0).content = m[1]
+        state.push("link_close", "a", -1)
+    state.pos = m.end()
+    return True
+
+
+def prepare_inline(state):
+    """Remove export decoration before emphasis matching, preserving code examples."""
+    if state.env.get("literal_controls"):
+        return
+    for token in state.tokens:
+        if token.type != "inline" or "`" in token.content:
+            continue
+        # Keep a citation embedded in image alt text as a separate link.
+        token.content = re.sub(
+            r"!\[([^\[\]\n]*)\[([^\[\]\n]+)\]\((https?://[^()\s]+)\)\]\((https?://[^()\s]+)\)",
+            r"![\1](\4) [\2](\3)",
+            token.content,
+        )
+        # A truncated URL is not safe to offer as a working image link.
+        token.content = re.sub(
+            r"^!\[([^\[\]\n]*)\]\(https?://[^()\s]+$",
+            lambda m: tr("image_unavailable") + " · " + m[1],
+            token.content,
+        )
+        token.content = re.sub(
+            r"^\*\*([^*\n]+? → )\*\*([^*\n]+?)\*\*([^*\n]+)\*\*$",
+            r"\1\2**\3**",
+            token.content,
+        )
+        token.content = token.content.translate(dict.fromkeys(map(ord, DECORATION)))
+        token.content = re.sub(
+            r"(?m)^(?:<b>)?\*\*\* +(?:<b>)?([^*\n]+?)(?:</b>)? +\*\*\*(?:</b>)?$",
+            r"**\1**",
+            token.content,
+        )
+        token.content = re.sub(r"(?m)^\*\* +([^*\n]+?)\*\*", r"**\1**", token.content)
 
 
 def renderer():
     md = MarkdownIt(
         "commonmark", {"html": False, "breaks": True, "highlight": code}
     ).enable(["table", "strikethrough"])
-    md.inline.add_terminator_char("\ue200")
+    md.core.ruler.before("inline", "export_decoration", prepare_inline)
+    md.block.ruler.at(
+        "table", table_with_references, {"alt": ["paragraph", "reference"]}
+    )
+    md.block.ruler.before(
+        "fence", "export_code", widgets.code_block, {"alt": ["paragraph"]}
+    )
+    md.block.ruler.before("fence", "widget", widgets.block, {"alt": ["paragraph"]})
+    md.renderer.rules["widget"] = widgets.render
+    md.block.ruler.before("fence", "writing", writing_block, {"alt": ["paragraph"]})
+    for char in ("\ue200", ":", "【", *DECORATION):
+        md.inline.add_terminator_char(char)
     md.inline.add_terminator_char("$")
     md.inline.ruler.before("text", "reference", marker_rule)
     md.renderer.rules["reference"] = reference
+    md.inline.ruler.before("link", "sandbox_link", sandbox_link)
     md.inline.ruler.before("escape", "formula", math_rule)
     md.renderer.rules["formula"] = formula
     return md

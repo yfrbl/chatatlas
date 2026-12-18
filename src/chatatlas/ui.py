@@ -1,8 +1,9 @@
 import json
+import re
 from datetime import datetime
 from html import escape as h
 from pathlib import Path
-from urllib.parse import urlencode
+from urllib.parse import unquote, urlencode
 
 from markupsafe import Markup
 
@@ -14,7 +15,7 @@ from .templates import render as render_view
 from .templates import trusted
 
 ICONS = {
-    "atlas": "M12 2a10 10 0 1 1-7.9 16.1L2 22l1.8-4.3A10 10 0 0 1 12 2zM16.5 7.5l-3 6-6 3 3-6z",
+    "atlas": "M12 2a10 10 0 1 1 0 20a10 10 0 1 1 0-20ZM12 2C6 7 6 17 12 22C18 17 18 7 12 2ZM2 12h20",
     "stats": "M4 20V10m8 10V4m8 16v-6",
     "code": "M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18",
     "clock": "M12 3a9 9 0 1 1-9 9 9 9 0 0 1 9-9m0 4v5l4 2",
@@ -53,33 +54,115 @@ def date(i):
     )
 
 
-def markdown(md, body, metadata=None):
+def offline_image(target, alt, inside_link):
+    """Offer a manual link for remote images without requesting them on page load."""
+    host = formatting.domain(target)
+    label = tr("external_image") if host else tr("image_unavailable")
+    if alt:
+        label += " · " + alt
+    if host and not inside_link:
+        return f'<a class="source" href="{h(target)}" target="_blank" rel="noopener noreferrer">{h(label)}</a>'
+    return f'<span class="citation">{h(label)}</span>'
+
+
+def markdown(md, body, metadata=None, *, attachments=(), exported=True):
     env = {"references": formatting.references(metadata or {})}
-    tokens = md.parse(body)
-    for token in tokens:
-        for pos, t in enumerate(token.children or []):
-            if t.type in ("link_open", "image"):
-                attr = "src" if t.type == "image" else "href"
-                target = t.attrGet(attr) or ""
-                if target.startswith(("../../objects/", "../../../objects/")):
-                    if t.type == "image":
-                        t.attrSet("loading", "lazy")
-                        t.attrSet("decoding", "async")
-                    t.attrSet(attr, "objects/" + target.split("objects/", 1)[1])
-                    if t.type == "link_open" and pos + 1 < len(token.children):
-                        t.attrSet("class", "attachment")
-                        t.attrSet("download", token.children[pos + 1].content)
-                elif t.type == "link_open":
-                    t.attrSet("target", "_blank")
-                    if (
-                        target.startswith(("http://", "https://"))
-                        and pos + 1 < len(token.children)
-                        and "." in token.children[pos + 1].content
-                        and token.children[pos + 1].content in target
-                    ):
+    downloads = (metadata or {}).get("_downloads", {})
+    used = set()
+    unavailable = set()
+    tokens = md.parse(body, {"literal_controls": not exported})
+    for idx, token in enumerate(tokens):
+        children = token.children or []
+        if not children:
+            continue
+        if (
+            idx >= 2
+            and tokens[idx - 2].type == "list_item_open"
+            and children[0].type == "text"
+        ):
+            task = re.match(r"^\[([ xX])\]\s+", token.content)
+            if task and children[0].content.startswith(task[0]):
+                tokens[idx - 2].attrSet("class", "task-item")
+                symbol = "☐ " if task[1] == " " else "☑ "
+                children[0].content = symbol + children[0].content[task.end() :]
+        inside_link = False
+        missing = False
+        for pos, t in enumerate(children):
+            if t.type == "link_close":
+                if missing:
+                    t.tag = "span"
+                inside_link = missing = False
+                continue
+            if t.type not in ("link_open", "image"):
+                continue
+            image = t.type == "image"
+            attr = "src" if image else "href"
+            target = t.attrGet(attr) or ""
+            if not image:
+                inside_link = True
+                if target.startswith(
+                    ("sandbox:/mnt/data/", "file-service://", "asset://", "sediment://")
+                ):
+                    name = Path(unquote(target.split("?", 1)[0].split("#", 1)[0])).name
+                    if name not in downloads:
+                        missing = True
+                        unavailable.add(tr("missing_file") + name)
+                        t.tag = "span"
+                        t.attrs = {
+                            "class": "missing-attachment",
+                            "title": tr("missing_file") + name,
+                        }
+                        continue
+                    target, title = downloads[name]
+                    used.add(target)
+                    t.attrSet("download", title)
+            if target.startswith(("../../objects/", "../../../objects/")):
+                t.attrSet(attr, "objects/" + target.split("objects/", 1)[1])
+                if image:
+                    t.attrSet("loading", "lazy")
+                    t.attrSet("decoding", "async")
+                elif pos + 1 < len(children):
+                    t.attrSet("class", "attachment")
+                    if not t.attrGet("download"):
+                        t.attrSet("download", children[pos + 1].content)
+            elif image:
+                if not target.startswith("data:image/"):
+                    t.type = "html_inline"
+                    t.content = offline_image(target, t.content, inside_link)
+            else:
+                t.attrSet("target", "_blank")
+                t.attrSet("rel", "noopener noreferrer")
+                if formatting.domain(target) and pos + 1 < len(children):
+                    label = children[pos + 1]
+                    citation = re.fullmatch(r"oai_citation:\d+[‡†](.*)", label.content)
+                    if citation and label.type == "text":
+                        label.content = citation[1] or formatting.domain(target)
+                    if citation or ("." in label.content and label.content in target):
                         t.attrSet("class", "source")
-                    t.attrSet("rel", "noopener noreferrer")
-    return md.renderer.render(tokens, md.options, env) + formatting.source_list(env)
+    groups = (metadata or {}).get("search_result_groups")
+    if ("<Cite " in body or "\ue200cite" in body) and isinstance(groups, list):
+        env["search_results"] = {
+            entry["url"]: entry
+            for group in groups
+            if isinstance(group, dict) and isinstance(group.get("entries"), list)
+            for entry in group["entries"]
+            if isinstance(entry, dict) and formatting.domain(entry.get("url"))
+        }
+    result = md.renderer.render(tokens, md.options, env)
+    if env.get("widget_citations"):
+        # The export may group search results without tying each ID to a URL.
+        env.setdefault("sources", {}).update(env.get("search_results", {}))
+    result += formatting.source_list(env)
+    # Render attachments separately so an unclosed code fence cannot swallow them.
+    extras = [
+        link
+        for link in attachments
+        if link not in unavailable
+        and not any(link.endswith(f"]({target})") for target in used)
+    ]
+    if extras:
+        result += markdown(md, "\n\n".join(dict.fromkeys(extras)))
+    return result
 
 
 def conversation(root, i, args, m):
@@ -246,19 +329,18 @@ def thread(turns, args, *, codex=False):
         turns[page * size : (page + 1) * size], page * size
     ):
         pictures = []
-        if role == "tool":
+        if role == "tool" or metadata.get("_tool_call"):
             pictures = [link for link in links if link.startswith("![")]
             links = [link for link in links if not link.startswith("![")]
-        if role == "user":
-            content = markdown(md, "\n\n".join(links))
-        else:
-            content = markdown(md, "\n\n".join([body, *links]), metadata)
+        content = markdown(
+            md, body, metadata, attachments=links, exported=role != "user"
+        )
         model = insights.model(metadata) if role == "assistant" else None
         messages.append(
             dict(
                 match=bool(hits and n == hits[hit]),
                 role=role,
-                body=body,
+                tool_call=metadata.get("_tool_call"),
                 label=tr("you")
                 if role == "user"
                 else ("Codex" if codex else "ChatGPT"),

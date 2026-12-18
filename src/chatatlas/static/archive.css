@@ -105,7 +105,9 @@ header {
     letter-spacing: -0.4px;
 }
 .brand svg {
-    stroke-width: 2.2;
+    width: 22px;
+    height: 22px;
+    stroke-width: 1.8;
 }
 .scroll {
     overflow: auto;
@@ -334,9 +336,19 @@ article {
     padding: 10px 18px;
     line-height: 1.55;
 }
-.prompt {
-    white-space: pre-wrap;
+.writing-block {
+    margin: 1em 0;
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
 }
+.writing-block > :first-child { margin-top: 0; }
+.writing-block > :last-child { margin-bottom: 0; }
+.missing-attachment {
+    color: var(--muted);
+    text-decoration: line-through;
+}
+.missing-attachment::before { content: "⚠ "; }
 .message > :first-child {
     margin-top: 0;
 }
@@ -488,7 +500,9 @@ article svg {
         z-index: 4;
     }
     .bottom {
-        left: 50%;
+        left: auto;
+        right: 12px;
+        transform: none;
     }
     section {
         padding-inline: 16px;
@@ -649,9 +663,19 @@ section:has(.grid) {
 .message pre .c1 {
     color: var(--muted);
 }
-.message math[display="block"] {
-    overflow: auto;
+.message .formula {
+    max-width: 100%;
+    overflow-x: auto;
+    vertical-align: middle;
+    display: inline-block;
+}
+.message .formula.block {
+    display: block;
     padding: 14px 0;
+}
+.message .formula.block math {
+    width: max-content;
+    margin-inline: auto;
 }
 .message a.source {
     display: inline-block;
@@ -802,6 +826,10 @@ section:has(.grid) {
 }
 .table-copy {
     margin-bottom: 18px;
+}
+.message .task-item {
+    list-style: none;
+    margin-inline-start: -1.2em;
 }
 .message li + li {
     margin-top: 0.3em;
@@ -1127,3 +1155,58 @@ mark {
     height: 150px;
     flex: none;
 }
+.message .comparison {
+    display: table;
+    table-layout: fixed;
+    font-size: 15px;
+}
+.message .comparison :is(td, th) {
+    min-width: 0;
+    padding: 10px 6px;
+    vertical-align: middle;
+}
+.message .comparison th[scope="row"] { font-weight: 400; }
+.message .comparison .center { text-align: center; }
+.message .comparison th:first-child { width: 52%; }
+.widget-yes, .widget-no {
+    display: inline-grid;
+    place-items: center;
+    font: bold 15px/1 system-ui;
+    width: 21px;
+    height: 21px;
+    border-radius: 50%;
+}
+.widget-yes { background: #138258; color: white; }
+.widget-no { color: light-dark(#bd3131,#ff9797); }
+.widget-card, .widget-row, .widget-grid, .widget-box, .widget-col {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+.widget { margin-block: 16px; }
+.widget-card { border: 1px solid var(--sel); border-radius: 16px; padding: 16px; }
+.widget-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); }
+.widget-grid.three {grid-template-columns: repeat(3,minmax(0,1fr));}
+.widget-row { flex-direction: row; align-items: center; justify-content: space-between; }
+.widget-col { align-items: center; }
+.widget-caption, .widget-label { color: var(--muted); font-size: 14px; }
+.widget-title {font-size: 1.1em; font-weight: 650;}
+.widget-score {
+    display:grid;
+    place-items:center;
+    width: min(100%, 80px);
+    aspect-ratio: 1;
+    border: 4px solid #799b91;
+    border-radius: 50%;
+    font-size: 1.25em;
+}
+.widget hr { width: 100%; margin: 8px 0; }
+.place-list { display:grid; gap:8px; margin-block:12px; }
+.place-list > span { border-inline-start:3px solid var(--sel); padding-inline:12px; }
+.chart-data { display:block; overflow-x:auto; margin-block:12px; }
+.chart-data [role="row"] { display:table-row; }
+.chart-data [role="row"]:first-child { font-weight:600; }
+.chart-data [role="cell"] { display:table-cell; padding:6px 12px; border-bottom:1px solid var(--line); }
+.widget-badge { font-size: .9em; border-radius:12px; background:var(--bubble); padding:3px 8px; width:fit-content; }
+.widget-list-item { margin-block:8px; }

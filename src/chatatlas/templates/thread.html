@@ -21,8 +21,10 @@
 {{ pagination() }}
 {% for msg in messages %}
 <article {% if msg.match %}id="match" {% endif %}class="{{ 'user' if msg.role == 'user' else 'reply' }}" aria-label="{{ msg.label }}">
-  <div class="message">{% if msg.role == "user" %}<div class="prompt">{{ msg.body }}</div>{% endif -%}
-    {% if msg.role == "tool" and msg.content %}<details><summary>{{ tr("tool_output") }}</summary>{{ msg.content }}</details>{% else %}{{ msg.content }}{% endif -%}
+  <div class="message">
+    {% if (msg.role == "tool" or msg.tool_call) and msg.content %}
+      <details><summary>{{ tr("tool_call" if msg.tool_call else "tool_output") }}</summary>{{ msg.content }}</details>
+    {% else %}{{ msg.content }}{% endif -%}
     {% if msg.model %}<small class="model" title="{{ tr('model_recorded_in_the_export') }}">{{ msg.model }}</small>{% endif -%}
     {{ msg.pictures }}{% if msg.status %}<small class="model">{{ msg.status }}</small>{% endif %}</div>
   {{ button("copy",tr("copy_message"),"copy") }}
