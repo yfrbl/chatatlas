@@ -23,7 +23,7 @@ Stop the viewer with Ctrl+C before using another command on the same archive. Th
 
 Reimport a complete export to the same location. The importer recognizes unchanged files by filesystem metadata and avoids rendering unchanged conversations. A newly packaged ZIP still requires reading and checking its contents. Attachments are shared by content hash. Only changed tracked files cause an archive commit.
 
-**Importbericht** compares the latest two successful imports. Chat changes compare normalized JSON. File changes compare paths and content. Project assignments from the local app are reported separately. An absent conversation stays readable. The local comparison cache lives in `.git/chatgpt-import.json`. If unavailable, the current catalog is the starting point.
+**Import report** compares the latest two successful imports. Chat changes compare normalized JSON. File changes compare paths and content. Project assignments from the local app are reported separately. An absent conversation stays readable. The local comparison cache lives in `.git/chatgpt-import.json`. If unavailable, the current catalog is the starting point.
 
 ## Projects
 
@@ -65,7 +65,7 @@ Keep the original ZIPs and a separate copy of the complete archive. To use the o
 
 ## Delete a chat or media file
 
-Open a conversation and click the trash icon in its header, or open **Bibliothek** and click **Löschen** on a file. Check the name in the confirmation dialog before choosing **Dauerhaft löschen**.
+Open a conversation and click the trash icon in its header, or open **Library** and click **Delete** on a file. Check the name in the confirmation dialog before choosing **Delete permanently**.
 
 - Deleting a chat removes all branches, the current chat directory and search entries. Its media stay in the library. Later exports with the same conversation ID are skipped.
 - Deleting media removes the local file and its links across chats. The archive excludes the SHA-256 digest and known export file IDs. Identical bytes under a new filename are skipped. A modified file with a new ID counts as a new item.

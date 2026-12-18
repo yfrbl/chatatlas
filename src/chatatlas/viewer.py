@@ -11,12 +11,13 @@ from urllib.parse import parse_qs, urlsplit
 from .archive import convert, load
 from .deletion import remove
 from .importer import SCRIPT, Progress, choose_folder, receive, screen
+from .language import language, preferred, tr
 from .media import MIMES
 from .ui import SCRIPT as VIEW_SCRIPT
 from .ui import page
 
 
-def serve(root, *, demo=False):
+def serve(root, *, demo=False, default_language=None):
     m = load(root) if (root / "manifest.json").is_file() else {"chats": {}}
     lock = threading.Lock()
     progress = Progress()
@@ -26,6 +27,12 @@ def serve(root, *, demo=False):
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args):
             pass
+
+        def parse_request(self):
+            if not super().parse_request():
+                return False
+            language.set(preferred(self.headers, default_language))
+            return True
 
         def do_POST(self):
             nonlocal m, progress, selected
@@ -57,12 +64,12 @@ def serve(root, *, demo=False):
                 if deleting:
                     length = int(self.headers.get("Content-Length", 0))
                     if not 0 < length <= 4096:
-                        raise ValueError("Ungültige Anfrage.")
+                        raise ValueError(tr("Ungültige Anfrage.", "Invalid request."))
                     request = json.loads(self.rfile.read(length))
                     if not isinstance(request, dict) or not isinstance(
                         request.get("id"), str
                     ):
-                        raise ValueError("Ungültige Anfrage.")
+                        raise ValueError(tr("Ungültige Anfrage.", "Invalid request."))
                     m = remove(root, request.get("kind"), request["id"])
                     progress = Progress()
                     result = {"deleted": True}
@@ -76,13 +83,21 @@ def serve(root, *, demo=False):
                     progress = Progress()
                     if token:
                         if not selected or token != selected[0]:
-                            raise ValueError("Bitte den Ordner erneut auswählen.")
+                            raise ValueError(
+                                tr(
+                                    "Bitte den Ordner erneut auswählen.",
+                                    "Select the folder again.",
+                                )
+                            )
                         folder = selected[1]
                         if not folder.is_dir() or folder.resolve() != folder:
                             raise ValueError(
-                                "Ordner nicht mehr verfügbar. Bitte erneut auswählen."
+                                tr(
+                                    "Ordner nicht mehr verfügbar. Bitte erneut auswählen.",
+                                    "Folder unavailable. Select it again.",
+                                )
                             )
-                        progress.report("Ordner einlesen", 0, 0)
+                        progress.report(tr("Ordner einlesen", "Reading folder"), 0, 0)
                         convert(root, [folder], False, progress.report)
                         m = load(root)
                         selected = None
@@ -97,21 +112,35 @@ def serve(root, *, demo=False):
                     }
                 status = 200
             except zipfile.BadZipFile:
-                status, result = 400, {"error": "ZIP beschädigt oder unvollständig."}
+                status, result = (
+                    400,
+                    {
+                        "error": tr(
+                            "ZIP beschädigt oder unvollständig.",
+                            "The ZIP file is damaged or incomplete.",
+                        )
+                    },
+                )
             except (ValueError, OSError) as exc:
                 status, result = 400, {"error": str(exc)}
             except (KeyError, AttributeError, TypeError):
                 status, result = (
                     400,
                     {
-                        "error": "Unerwartete Datenstruktur. Bitte den ChatGPT-Export prüfen."
+                        "error": tr(
+                            "Unerwartete Datenstruktur. Bitte den ChatGPT-Export prüfen.",
+                            "Unexpected data format. Check your ChatGPT export.",
+                        )
                     },
                 )
             except (RuntimeError, subprocess.CalledProcessError, sqlite3.Error):
                 status, result = (
                     500,
                     {
-                        "error": "Import fehlgeschlagen. Bitte Archiv und Git-Status prüfen."
+                        "error": tr(
+                            "Import fehlgeschlagen. Bitte Archiv und Git-Status prüfen.",
+                            "Import failed. Check your archive and Git status.",
+                        )
                     },
                 )
             finally:

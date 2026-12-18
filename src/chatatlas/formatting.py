@@ -13,6 +13,8 @@ from pygments.formatters import HtmlFormatter
 from pygments.lexers import get_lexer_by_name
 from pygments.util import ClassNotFound
 
+from .language import tr
+
 MARKER = re.compile(r"\ue200([^\ue200\ue201]*)\ue201")
 
 
@@ -110,7 +112,13 @@ def reference(tokens, idx, options, env):
     if kind == "filecite":
         return (
             ' <span class="citation">'
-            + escape(str(first.get("name") or first.get("file_name") or "Dateiquelle"))
+            + escape(
+                str(
+                    first.get("name")
+                    or first.get("file_name")
+                    or tr("Dateiquelle", "File source")
+                )
+            )
             + "</span>"
         )
     if kind == "image_group" and parts:
@@ -121,7 +129,10 @@ def reference(tokens, idx, options, env):
                 queries = [queries]
             if isinstance(queries, list) and queries:
                 return (
-                    '<span class="image-query">Bildsuche · '
+                    tr(
+                        '<span class="image-query">Bildsuche · ',
+                        '<span class="image-query">Image search · ',
+                    )
                     + escape(" · ".join(map(str, queries)))
                     + "</span>"
                 )
@@ -134,7 +145,11 @@ def source_list(env):
     sources = env.get("sources")
     if not sources:
         return ""
-    label = "1 Quelle" if len(sources) == 1 else f"{len(sources)} Quellen"
+    label = (
+        tr("1 Quelle", "1 source")
+        if len(sources) == 1
+        else f"{len(sources)} {tr('Quellen', 'Sources')}"
+    )
     return f'<details class="sources"><summary>{label}</summary>{"".join(card(u, i) for u, i in sources.items())}</details>'
 
 
@@ -353,7 +368,7 @@ for(const link of document.querySelectorAll('.message a.attachment')){
  if(!match)continue;
  const tag=match[1]==='pdf'?'iframe':['mp4','webm'].includes(match[1])?'video':'audio';
  const btn=document.createElement('button');
- btn.className='preview-file';btn.textContent=tag==='iframe'?'Vorschau':'Abspielen';
+ btn.className='preview-file';btn.textContent=tag==='iframe'?tr('Vorschau','Preview'):tr('Abspielen','Play');
  btn.onclick=()=>{
   const el=document.createElement(tag);el.src=link.href;el.title=link.textContent;el.controls=true;
   readDetail(link.textContent,el);
@@ -365,34 +380,34 @@ reader.onclick=e=>{if(e.target===reader)reader.close()};
 for(const el of document.querySelectorAll('.message button.entity,.message button.citation')){
  el.onclick=()=>el.classList.contains('entity')
    ? readDetail(el.textContent,el.dataset.info)
-   : readDetail('Quellen',el.nextElementSibling.content.cloneNode(true));
+   : readDetail(tr('Quellen','Sources'),el.nextElementSibling.content.cloneNode(true));
 }
 for(const img of document.querySelectorAll('.message img[src^="objects/"]')){
  if(img.closest('a'))continue;
  img.tabIndex=0;
  img.setAttribute('role','button');
- img.setAttribute('aria-label','Bild vergrößern '+img.alt);
+ img.setAttribute('aria-label',tr('Bild vergrößern ','Enlarge image ')+img.alt);
  img.onclick=()=>{
   const large=new Image();
   large.src=img.src;large.alt=img.alt;
-  readDetail(img.alt||'Bild',large);
+  readDetail(img.alt||tr('Bild','Image'),large);
  };
  img.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();img.click()}};
 }
 for(const pre of document.querySelectorAll('.message pre:has(code)')){
  const toggle=document.createElement('button');
- toggle.className='wrap-toggle';toggle.textContent='Umbruch';toggle.style.float='right';
+ toggle.className='wrap-toggle';toggle.textContent=tr('Umbruch','Wrap lines');toggle.style.float='right';
  toggle.setAttribute('aria-pressed','false');
  toggle.onclick=()=>toggle.setAttribute('aria-pressed',String(pre.classList.toggle('wrap')));
  pre.prepend(toggle);
 }
 for(const table of document.querySelectorAll('.message table')){
  const btn=document.createElement('button');
- btn.className='table-copy';btn.textContent='Tabelle kopieren';
+ btn.className='table-copy';btn.textContent=tr('Tabelle kopieren','Copy table');
  btn.onclick=async()=>{
   const rows=Array.from(table.rows,row=>Array.from(row.cells,cell=>cell.innerText.replace(/[\t\n]+/g,' ')).join('\t'));
   await navigator.clipboard.writeText(rows.join('\n'));
-  btn.textContent='Kopiert';setTimeout(()=>btn.textContent='Tabelle kopieren',1300);
+  btn.textContent=tr('Kopiert','Copied');setTimeout(()=>btn.textContent=tr('Tabelle kopieren','Copy table'),1300);
  };
  table.after(btn);
 }

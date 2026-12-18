@@ -10,6 +10,7 @@ from pathlib import Path
 from urllib.parse import urlencode
 
 from .archive import git
+from .language import tr
 
 
 def link(**kwargs):
@@ -73,7 +74,12 @@ def tasks(root, m):
             )
             if body or state:
                 turns.append((t["role"], body, [], {"status": state}))
-        result[key] = (str(row.get("title") or "Ohne Titel"), turns, path, row)
+        result[key] = (
+            str(row.get("title") or tr("Ohne Titel", "Untitled")),
+            turns,
+            path,
+            row,
+        )
     return result
 
 
@@ -91,7 +97,11 @@ def stamp(value):
 
 def date(value):
     dt = stamp(value)
-    return dt.strftime("%d.%m.%Y · %H:%M UTC") if dt else "Ohne Zeitangabe"
+    return (
+        dt.strftime(tr("%d.%m.%Y · %H:%M UTC", "%Y-%m-%d · %H:%M UTC"))
+        if dt
+        else tr("Ohne Zeitangabe", "No timestamp")
+    )
 
 
 def model(meta):
@@ -129,11 +139,11 @@ def metrics(path, mtime, size):
         if role == "assistant":
             counts[
                 (
-                    str(meta.get("model_slug") or "Ohne Angabe"),
+                    str(meta.get("model_slug") or ""),
                     str(meta.get("resolved_model_slug") or ""),
                 )
             ] += 1
-    return n, counts, str(data.get("default_model_slug") or "Ohne Angabe")
+    return n, counts, str(data.get("default_model_slug") or "")
 
 
 def bars(title, counts, sort="count"):
@@ -147,7 +157,21 @@ def bars(title, counts, sort="count"):
     out = f"<h2>{h(title)}</h2>"
     for label, value in rows:
         out += f'<div class="bar"><span>{h(label)}</span><meter min="0" max="{top}" value="{value}"></meter><b>{value:,}</b><small>{value / total:.1%}</small></div>'
-    return out if rows else out + "<small>Keine Daten in dieser Auswahl.</small>"
+    return (
+        out
+        if rows
+        else out
+        + tr(
+            "<small>Keine Daten in dieser Auswahl.</small>",
+            "<small>No data for this selection.</small>",
+        )
+    )
+
+
+def project_name(info):
+    if not info.get("project_id") and info["project"] == "Ohne Projekt":
+        return tr("Ohne Projekt", "No project")
+    return info["project"]
 
 
 def dashboard(root, m, args):
@@ -176,31 +200,35 @@ def dashboard(root, m, args):
         n, models, default = metrics(path, stat.st_mtime_ns, stat.st_size)
         chats += 1
         messages += n
-        projects[i["project"]] += 1
-        defaults[default] += 1
-        replies.update(models)
+        projects[project_name(i)] += 1
+        defaults[default or tr("Ohne Angabe", "Not recorded")] += 1
+        for (label, resolved), amount in models.items():
+            replies[(label or tr("Ohne Angabe", "Not recorded"), resolved)] += amount
     for _, turns, _, row in tasks(root, m).values():
         if include(stamp(row.get("created_at") or row.get("create_time"))):
             sessions += 1
             messages += len(turns)
     sort = args.get("sort", "count")
-    out = '<h1>Übersicht</h1><form class="tools"><select name="year" aria-label="Jahr"><option value="">Alle Jahre</option>'
+    out = f'<h1>{tr("Übersicht", "Overview")}</h1><form class="tools"><select name="year" aria-label="{tr("Jahr", "Year")}"><option value="">{tr("Alle Jahre", "All years")}</option>'
     for y in sorted(years, reverse=True):
         out += f"<option {'selected' if year == y else ''}>{y}</option>"
-    out += '</select><select name="sort" aria-label="Sortierung">'
+    out += tr(
+        '</select><select name="sort" aria-label="Sortierung">',
+        '</select><select name="sort" aria-label="Sort order">',
+    )
     for key, label in (
-        ("count", "Häufigste zuerst"),
-        ("asc", "Aufsteigend"),
-        ("desc", "Absteigend"),
+        ("count", tr("Häufigste zuerst", "Most frequent first")),
+        ("asc", tr("Aufsteigend", "Ascending")),
+        ("desc", tr("Absteigend", "Descending")),
     ):
         out += f'<option value="{key}" {"selected" if sort == key else ""}>{label}</option>'
-    out += '</select><select name="label" aria-label="Antwortmodell"><option value="">Alle Antwortmodelle</option>'
+    out += f'</select><select name="label" aria-label="{tr("Antwortmodell", "Reply model")}"><option value="">{tr("Alle Antwortmodelle", "All reply models")}</option>'
     for label in sorted({k for k, _ in replies}):
         out += f"<option {'selected' if args.get('label') == label else ''}>{h(label)}</option>"
     out += (
         '</select><label><input type="checkbox" name="auto" value="1" '
         + ("checked" if args.get("auto") else "")
-        + '> Nur aufgelöste Modelle</label><button>Anwenden</button><input type="hidden" name="overview" value="1"></form>'
+        + f'> {tr("Nur aufgelöste Modelle", "Only resolved models")}</label><button>{tr("Anwenden", "Apply")}</button><input type="hidden" name="overview" value="1"></form>'
     )
     out += (
         '<div class="numbers">'
@@ -208,35 +236,38 @@ def dashboard(root, m, args):
             f"<div><small>{title}</small><strong>{value:,}</strong></div>"
             for title, value in (
                 ("Chats", chats),
-                ("Codex-Aufgaben", sessions),
-                ("Nachrichten", messages),
+                (tr("Codex-Aufgaben", "Codex tasks"), sessions),
+                (tr("Nachrichten", "Messages"), messages),
             )
         )
         + "</div>"
     )
-    out += "<small>Aktuelle Chatverläufe und Codex-Aufgaben. Jahresfilter nach Startdatum in UTC. Einträge ohne Datum zählen nur unter „Alle Jahre“.</small>"
+    out += f"<small>{tr('Aktuelle Chatverläufe und Codex-Aufgaben. Jahresfilter nach Startdatum in UTC. Einträge ohne Datum zählen nur unter „Alle Jahre“.', 'Current conversations and Codex tasks by start date in UTC. Undated entries count only under “All years”.')}</small>"
     if days:
         last = max(days)
         first = last - timedelta(days=357 + last.weekday())
         out += (
-            "<h2>Aktivität</h2><p>Gestartete Chats und Aufgaben · "
-            + first.strftime("%d.%m.%Y")
+            tr(
+                "<h2>Aktivität</h2><p>Gestartete Chats und Aufgaben · ",
+                "<h2>Activity</h2><p>Chats and tasks started · ",
+            )
+            + first.strftime(tr("%d.%m.%Y", "%Y-%m-%d"))
             + " – "
-            + last.strftime("%d.%m.%Y")
+            + last.strftime(tr("%d.%m.%Y", "%Y-%m-%d"))
             + '</p><div class="heat">'
         )
         peak = max(days.values())
         for n in range((last - first).days + 1):
             d = first + timedelta(days=n)
-            out += f'<i title="{d:%d.%m.%Y} · {days[d]}" style="opacity:{0.09 if not days[d] else 0.3 + 0.7 * days[d] / peak:.2f}"></i>'
+            out += f'<i title="{d.isoformat()} · {days[d]}" style="opacity:{0.09 if not days[d] else 0.3 + 0.7 * days[d] / peak:.2f}"></i>'
         out += "</div>"
     months = Counter()
     for d, count in days.items():
         months[d.strftime("%Y-%m")] += count
     out += (
-        bars("Verläufe pro Monat", months, sort)
-        + bars("Chats pro Projekt", projects, sort)
-        + bars("Standardmodell pro Chat", defaults, sort)
+        bars(tr("Verläufe pro Monat", "Conversations per month"), months, sort)
+        + bars(tr("Chats pro Projekt", "Chats by project"), projects, sort)
+        + bars(tr("Standardmodell pro Chat", "Default model per chat"), defaults, sort)
     )
     split = Counter()
     for (label, resolved), n in replies.items():
@@ -244,52 +275,80 @@ def dashboard(root, m, args):
             continue
         if not args.get("auto") or resolved:
             split[label + (" → " + resolved if resolved else "")] += n
-    out += bars("ChatGPT-Antworten nach Modell", split, sort)
-    return (
-        out + '<p><a class="pill" href="?history=1">Speicherverlauf ansehen →</a></p>'
+    out += bars(
+        tr("ChatGPT-Antworten nach Modell", "ChatGPT replies by model"), split, sort
+    )
+    return out + tr(
+        '<p><a class="pill" href="?history=1">Speicherverlauf ansehen →</a></p>',
+        '<p><a class="pill" href="?history=1">View storage history →</a></p>',
     )
 
 
 PREFS = {
-    "default_model_config": "Standardmodell",
-    "last_used_model_config": "Zuletzt verwendet je Plattform",
-    "last_used_model_slug": "Letztes Modell",
-    "tpp_default_model_config": "TPP-Standardmodell",
-    "tpp_last_used_model_config": "Letztes TPP-Modell",
-    "model_picker_reasoning_effort_visibility": "Sichtbare Denkstufen",
-    "model_sticky_for_new_chats": "Modell für neue Chats merken",
-    "model_picker_prefers_auto_for_instant_preset": "Auto bei Instant bevorzugen",
-    "model_picker_persists_ultra_effort": "Ultra merken",
-    "show_legacy_models": "Ältere Modelle anzeigen",
+    "default_model_config": ("Standardmodell", "Default model"),
+    "last_used_model_config": (
+        "Zuletzt verwendet je Plattform",
+        "Last used by platform",
+    ),
+    "last_used_model_slug": ("Letztes Modell", "Last model"),
+    "tpp_default_model_config": ("TPP-Standardmodell", "Default TPP model"),
+    "tpp_last_used_model_config": ("Letztes TPP-Modell", "Last TPP model"),
+    "model_picker_reasoning_effort_visibility": (
+        "Sichtbare Denkstufen",
+        "Visible reasoning levels",
+    ),
+    "model_sticky_for_new_chats": (
+        "Modell für neue Chats merken",
+        "Remember model for new chats",
+    ),
+    "model_picker_prefers_auto_for_instant_preset": (
+        "Auto bei Instant bevorzugen",
+        "Prefer Auto for Instant",
+    ),
+    "model_picker_persists_ultra_effort": ("Ultra merken", "Remember Ultra"),
+    "show_legacy_models": ("Ältere Modelle anzeigen", "Show legacy models"),
 }
 
 
 def settings(root, m):
-    out = "<h1>Einstellungen</h1><p>Modellpräferenzen aus dem Export · schreibgeschützt</p>"
+    out = f"<h1>{tr('Einstellungen', 'Settings')}</h1><p>{tr('Modellpräferenzen aus dem Export · schreibgeschützt', 'Model preferences from this export · Read only')}</p>"
     rows = ""
     for path, row in records(root, m, r"user_settings(?:[-_]\d+)?\.json"):
         data = row.get("settings", row)
         if not isinstance(data, dict):
             continue
         fields = "".join(
-            f"<dt>{label}</dt><dd><pre>{h(json.dumps(data[k], ensure_ascii=False, indent=2))}</pre></dd>"
-            for k, label in PREFS.items()
+            f"<dt>{tr(*labels)}</dt><dd><pre>{h(json.dumps(data[k], ensure_ascii=False, indent=2))}</pre></dd>"
+            for k, labels in PREFS.items()
             if k in data
         )
         if fields:
             rows += f"<h2>{h(path)}</h2><dl>{fields}</dl>"
-    return out + (rows or "<p>Keine Modellpräferenzen im Export.</p>")
+    return out + (
+        rows
+        or tr(
+            "<p>Keine Modellpräferenzen im Export.</p>",
+            "<p>No model preferences in this export.</p>",
+        )
+    )
 
 
 def history(root):
-    out = "<h1>Backup-Verlauf</h1><p>Versionierte Änderungen am Archiv · Größe der deduplizierten Dateiobjekte je Stand, ohne Git-Historie.</p>"
+    out = f"<h1>{tr('Backup-Verlauf', 'Backup history')}</h1><p>{tr('Versionierte Änderungen am Archiv · Größe der deduplizierten Dateiobjekte je Stand, ohne Git-Historie.', 'Archive revisions and deduplicated file sizes, excluding Git history.')}</p>"
     log = git(root, "log", "--first-parent", "--format=%H %cs %s")
     rows = []
     for line in log.splitlines():
         sha, day, subject = line.split(" ", 2)
         sizes = git(root, "ls-tree", "-rl", sha, "--", "objects")
         total = sum(int(s.split("\t")[0].split()[-1]) for s in sizes.splitlines())
-        rows.append((day, sha, subject, total))
+        labels = {
+            "Chat gelöscht": "Chat deleted",
+            "Medium gelöscht": "Media deleted",
+            "ChatGPT-Projektzuordnungen aktualisieren": "Update ChatGPT project assignments",
+        }
+        if re.fullmatch(r"ChatGPT-Import [0-9-]+", subject):
+            labels[subject] = subject.replace("ChatGPT-Import", "ChatGPT import")
+        rows.append((day, sha, tr(subject, labels.get(subject, subject)), total))
     peak = max((r[-1] for r in rows), default=0) or 1
     for day, sha, subject, total in rows:
         out += f'<div class="history"><small>{day} · {sha[:8]}</small><br>{h(subject)}<div><meter value="{total}" max="{peak}"></meter> {total / 1e6:.2f} MB</div></div>'

@@ -12,6 +12,10 @@ Der bisherige Befehl `chatgpt-archive` funktioniert weiterhin und verwendet dass
 Python ab 3.11 mit SQLite FTS5, Git und uv. Installation aus dem Projektordner mit
 `uv tool install .`. Alternativ jeden Befehl mit `uv run` starten.
 
+## Sprache
+
+ChatAtlas verwendet die bevorzugte Browsersprache. Auf der Importseite oder unten in der Seitenleiste kannst du zwischen **Deutsch** und **English** wechseln. Ein lokales Cookie speichert die Auswahl. Für englische Terminalausgaben verwende zum Beispiel `chatatlas --lang en verify`. Die Inhalte der Exporte bleiben im Original.
+
 ## Ansichten im Archiv
 
 Unter **Übersicht** findest du die Aktivität nach Startdatum in UTC, Projekte, Modellverteilung und den Jahresfilter. Jede Unterhaltung zählt mit ihrem aktuell ausgewählten Hauptverlauf. Codex-Aufgaben ohne Startdatum erscheinen unter „Alle Jahre“. **Backup-Verlauf** zeigt pro Git-Stand die Größe der deduplizierten Dateiobjekte. Der Platzbedarf der Git-Historie und der Chattexte kommt hinzu.

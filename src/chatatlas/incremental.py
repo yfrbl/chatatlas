@@ -6,6 +6,8 @@ from html import escape
 from pathlib import Path
 from urllib.parse import quote
 
+from .language import count, tr
+
 
 def state_path(root):
     return root / ".git" / "chatgpt-import.json"
@@ -67,12 +69,17 @@ class Changes:
             "snapshot": snapshot,
             "summary": self.summary,
         }
-        for name, label in [("chats", "Chats"), ("files", "Dateien")]:
+        for name, label in [("chats", "Chats"), ("files", tr("Dateien", "Files"))]:
             x = self.summary[name]
             print(
-                f"{label} · {len(x['new'])} neu · {len(x['changed'])} geändert · {x['same']} unverändert · {len(x['missing'])} fehlen im Export"
+                f"{label} · {len(x['new'])} {tr('neu', 'new')} · {len(x['changed'])} {tr('geändert', 'changed')} · {x['same']} {tr('unverändert', 'unchanged')} · {len(x['missing'])} {tr('fehlen im Export', 'missing from export')}"
             )
-        report("Importbericht erstellen", 1, 1, summary=self.summary)
+        report(
+            tr("Importbericht erstellen", "Preparing import report"),
+            1,
+            1,
+            summary=self.summary,
+        )
 
     def save(self):
         path = state_path(self.root)
@@ -84,18 +91,26 @@ class Changes:
 def report_page(root, m):
     summary = read_state(root).get("summary")
     if not summary:
-        return "<h1>Importbericht</h1><p>Ab dem nächsten Import verfügbar.</p>"
+        return tr(
+            "<h1>Importbericht</h1><p>Ab dem nächsten Import verfügbar.</p>",
+            "<h1>Import report</h1><p>Available after your next import.</p>",
+        )
     html = [
-        "<h1>Letzter Import</h1><p>Fehlende Einträge bleiben im Archiv erhalten.</p>",
-        f"<p>{summary['rendered']} Chats aufbereitet · {summary['reused']} Dateien wiederverwendet</p>",
+        tr(
+            "<h1>Letzter Import</h1><p>Fehlende Einträge bleiben im Archiv erhalten.</p>",
+            "<h1>Latest import</h1><p>Items missing from this export remain in the archive.</p>",
+        ),
+        f"<p>{count(summary['rendered'], ('Chat', 'Chats'), 'chat')} {tr('aufbereitet', 'processed')} · {count(summary['reused'], ('Datei', 'Dateien'), 'file')} {tr('wiederverwendet', 'reused')}</p>",
     ]
-    for group, label in [("chats", "Chats"), ("files", "Dateien")]:
+    for group, label in [("chats", "Chats"), ("files", tr("Dateien", "Files"))]:
         x = summary[group]
-        html.append(f"<h2>{label}</h2><p>{x['same']} unverändert</p>")
+        html.append(
+            f"<h2>{label}</h2><p>{x['same']} {tr('unverändert', 'unchanged')}</p>"
+        )
         for k, title in [
-            ("new", "Neu"),
-            ("changed", "Geändert"),
-            ("missing", "Im Export nicht enthalten"),
+            ("new", tr("Neu", "New")),
+            ("changed", tr("Geändert", "Changed")),
+            ("missing", tr("Im Export nicht enthalten", "Absent from export")),
         ]:
             html.append(f"<details><summary>{title} ({len(x[k])})</summary>")
             for key in x[k]:

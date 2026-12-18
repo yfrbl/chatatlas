@@ -8,6 +8,8 @@
 
 ### Added
 
+- English and German viewer with browser language detection, a language switch and a CLI language option.
+
 - The `chatatlas` command opens the same archive as `chatgpt-archive`. Both commands remain available.
 
 - Codex tasks and search, activity and model statistics, backup storage history and exported model preferences.

@@ -9,47 +9,84 @@ from html import escape as h
 from pathlib import Path
 
 from .insights import link
+from .language import tr
 from .media import IMAGES, MIMES
 
 GUIDE = {
-    "id": "Eindeutige Kennung dieses Eintrags.",
-    "title": "Angezeigter Titel.",
-    "conversation_id": "Zugehöriger Chat.",
-    "create_time": "Zeitpunkt der Erstellung.",
-    "update_time": "Zeitpunkt der letzten Änderung.",
-    "current_node": "Letzte Nachricht des ausgewählten Verlaufs.",
-    "mapping": "Nachrichtenbaum mit einer Kennung pro Knoten.",
-    "parent": "Kennung des übergeordneten Knotens.",
-    "children": "Direkte Folgeeinträge im Verlauf.",
-    "message": "Inhalt und Metadaten der Nachricht.",
-    "author": "Urheber der Nachricht.",
-    "role": "Rolle im Gespräch, etwa user oder assistant.",
-    "content": "Inhalt des Eintrags.",
-    "parts": "Geordnete Text- und Medienbestandteile.",
-    "asset_pointer": "Verweis auf eine exportierte Datei.",
-    "metadata": "Zusätzliche Angaben zum Eintrag.",
-    "model_slug": "Aufgezeichnete Modellbezeichnung.",
-    "default_model_slug": "Standardmodell dieses Chats.",
-    "resolved_model_slug": "Tatsächlich verwendetes Modell laut Export.",
-    "content_references": "Quellen und Verweise im Antworttext.",
-    "attachments": "Angehängte Dateien.",
-    "file_id": "Kennung einer Datei.",
-    "file_name": "Ursprünglicher Dateiname.",
-    "settings": "Gespeicherte Kontoeinstellungen.",
-    "turns": "Beiträge der Codex-Aufgabe in zeitlicher Reihenfolge.",
-    "input_items": "Eingaben und Kontext eines Auftrags.",
-    "output_items": "Ergebnisse eines Auftrags.",
-    "turn_status": "Bearbeitungsstand der Aufgabe.",
-    "branch_name": "Zugehöriger Git-Branch.",
-    "is_archived": "Archivierungsstatus des Chats.",
-    "archived": "Archivierungsstatus.",
-    "is_visually_hidden_from_conversation": "In der normalen Chatansicht ausgeblendeter Eintrag.",
-    "text": "Textinhalt.",
-    "type": "Art des Datensatzes.",
-    "url": "Adresse eines verknüpften Inhalts.",
-    "name": "Bezeichnung des Eintrags.",
-    "diff": "Codeänderungen als Patch.",
-    "content_type": "Format des Inhalts.",
+    "id": ("Eindeutige Kennung dieses Eintrags.", "Unique identifier for this record."),
+    "title": ("Angezeigter Titel.", "Display title."),
+    "conversation_id": ("Zugehöriger Chat.", "Related conversation."),
+    "create_time": ("Zeitpunkt der Erstellung.", "Creation time."),
+    "update_time": ("Zeitpunkt der letzten Änderung.", "Last update time."),
+    "current_node": (
+        "Letzte Nachricht des ausgewählten Verlaufs.",
+        "Last message on the selected branch.",
+    ),
+    "mapping": (
+        "Nachrichtenbaum mit einer Kennung pro Knoten.",
+        "Message tree indexed by node ID.",
+    ),
+    "parent": ("Kennung des übergeordneten Knotens.", "ID of the parent node."),
+    "children": (
+        "Direkte Folgeeinträge im Verlauf.",
+        "Direct descendants in the conversation.",
+    ),
+    "message": ("Inhalt und Metadaten der Nachricht.", "Message content and metadata."),
+    "author": ("Urheber der Nachricht.", "Message author."),
+    "role": (
+        "Rolle im Gespräch, etwa user oder assistant.",
+        "Conversation role, such as user or assistant.",
+    ),
+    "content": ("Inhalt des Eintrags.", "Contents of this record."),
+    "parts": (
+        "Geordnete Text- und Medienbestandteile.",
+        "Ordered text and media parts.",
+    ),
+    "asset_pointer": (
+        "Verweis auf eine exportierte Datei.",
+        "Reference to an exported file.",
+    ),
+    "metadata": (
+        "Zusätzliche Angaben zum Eintrag.",
+        "Additional information about this record.",
+    ),
+    "model_slug": ("Aufgezeichnete Modellbezeichnung.", "Recorded model name."),
+    "default_model_slug": (
+        "Standardmodell dieses Chats.",
+        "Default model for this conversation.",
+    ),
+    "resolved_model_slug": (
+        "Tatsächlich verwendetes Modell laut Export.",
+        "Actual model used, as recorded in the export.",
+    ),
+    "content_references": (
+        "Quellen und Verweise im Antworttext.",
+        "Sources and references in the reply.",
+    ),
+    "attachments": ("Angehängte Dateien.", "Attached files."),
+    "file_id": ("Kennung einer Datei.", "File identifier."),
+    "file_name": ("Ursprünglicher Dateiname.", "Original filename."),
+    "settings": ("Gespeicherte Kontoeinstellungen.", "Saved account settings."),
+    "turns": (
+        "Beiträge der Codex-Aufgabe in zeitlicher Reihenfolge.",
+        "Codex turns in chronological order.",
+    ),
+    "input_items": ("Eingaben und Kontext eines Auftrags.", "Task inputs and context."),
+    "output_items": ("Ergebnisse eines Auftrags.", "Task results."),
+    "turn_status": ("Bearbeitungsstand der Aufgabe.", "Task status."),
+    "branch_name": ("Zugehöriger Git-Branch.", "Associated Git branch."),
+    "is_archived": ("Archivierungsstatus des Chats.", "Whether the chat is archived."),
+    "archived": ("Archivierungsstatus.", "Archive status."),
+    "is_visually_hidden_from_conversation": (
+        "In der normalen Chatansicht ausgeblendeter Eintrag.",
+        "Hidden in the standard chat view.",
+    ),
+    "text": ("Textinhalt.", "Text content."),
+    "type": ("Art des Datensatzes.", "Record type."),
+    "url": ("Adresse eines verknüpften Inhalts.", "Linked resource address."),
+    "name": ("Bezeichnung des Eintrags.", "Record name."),
+    "diff": ("Codeänderungen als Patch.", "Code changes as a patch."),
+    "content_type": ("Format des Inhalts.", "Content format."),
 }
 
 
@@ -97,7 +134,7 @@ def definitions(root, m, name):
 
 def describe(fields, path, key):
     if key in GUIDE:
-        return GUIDE[key]
+        return tr(*GUIDE[key])
     prefix = ""
     for part in path:
         if isinstance(part, int):
@@ -106,7 +143,13 @@ def describe(fields, path, key):
         else:
             prefix += ("." if prefix else "") + ("*" if prefix == "mapping" else part)
     label = prefix + "." + key if prefix else key
-    return fields.get(label, "Keine dokumentierte Bedeutung verfügbar.")
+    return fields.get(
+        label,
+        tr(
+            "Keine dokumentierte Bedeutung verfügbar.",
+            "No description available for this field.",
+        ),
+    )
 
 
 def files(m):
@@ -121,9 +164,9 @@ def files(m):
 
 def compact(value):
     if isinstance(value, dict):
-        return f"{len(value)} Felder"
+        return f"{len(value)} {tr('Feld', 'field') if len(value) == 1 else tr('Felder', 'fields')}"
     if isinstance(value, list):
-        return f"{len(value)} Einträge"
+        return f"{len(value)} {tr('Eintrag', 'entry') if len(value) == 1 else tr('Einträge', 'entries')}"
     return h(json.dumps(value, ensure_ascii=False))
 
 
@@ -132,7 +175,7 @@ def explorer(root, m, args):
     name = args.get("entry", "")
     if name not in entries:
         out = [
-            '<h1>Exportdateien</h1><p>Gesicherte Dateien und einzeln abgelegte Chat-JSONs. Rohdaten können persönliche Angaben enthalten.</p><input class="local-query" type="search" placeholder="Name oder Pfad filtern" aria-label="Exportdateien filtern">'
+            f'<h1>{tr("Exportdateien", "Export files")}</h1><p>{tr("Gesicherte Dateien und einzeln abgelegte Chat-JSONs. Rohdaten können persönliche Angaben enthalten.", "Archived files and individual chat records. Raw data may contain personal information.")}</p><input class="local-query" type="search" placeholder="{tr("Name oder Pfad filtern", "Filter by name or path")}" aria-label="{tr("Exportdateien filtern", "Filter export files")}">'
         ]
         for path, (_, label) in sorted(entries.items()):
             out.append(
@@ -141,10 +184,10 @@ def explorer(root, m, args):
         return "".join(out)
     obj, label = entries[name]
     file = root / obj
-    out = f'<a class="pill" href="?explorer=1">← Exportdateien</a><h1>{h(str(label))}</h1><p>{h(name)} · {file.stat().st_size:,} Bytes</p>'
+    out = f'<a class="pill" href="?explorer=1">← {tr("Exportdateien", "Export files")}</a><h1>{h(str(label))}</h1><p>{h(name)} · {file.stat().st_size:,} Bytes</p>'
     ext = file.suffix.lower()
     if obj.startswith("objects/"):
-        out += f'<a class="pill" href="{h(obj)}" download="{h(str(label))}">Original speichern</a>'
+        out += f'<a class="pill" href="{h(obj)}" download="{h(str(label))}">{tr("Original speichern", "Save original")}</a>'
         if ext in IMAGES:
             return (
                 out
@@ -167,7 +210,10 @@ def explorer(root, m, args):
         ".js",
         ".css",
     ):
-        return out + "<p>Für dieses Format ist keine Vorschau verfügbar.</p>"
+        return out + tr(
+            "<p>Für dieses Format ist keine Vorschau verfügbar.</p>",
+            "<p>No preview available for this format.</p>",
+        )
     view = args.get(
         "view",
         "tree" if ext in (".json", ".jsonl") else "table" if ext == ".csv" else "raw",
@@ -175,9 +221,9 @@ def explorer(root, m, args):
     base = {"explorer": 1, "entry": name}
     if args.get("path"):
         base["path"] = args["path"]
-    modes = {"raw": "Rohansicht"}
+    modes = {"raw": tr("Rohansicht", "Raw")}
     if ext in (".json", ".jsonl", ".csv"):
-        modes = {"tree": "Baum", "table": "Tabelle", **modes}
+        modes = {"tree": tr("Baum", "Tree"), "table": tr("Tabelle", "Table"), **modes}
     out += (
         '<nav class="tools">'
         + "".join(
@@ -202,13 +248,20 @@ def explorer(root, m, args):
     try:
         raw = file.read_text(encoding="utf-8-sig")
         if ext == ".csv":
-            data = list(csv.DictReader(io.StringIO(raw), restkey="Weitere Spalten"))
+            data = list(
+                csv.DictReader(
+                    io.StringIO(raw), restkey=tr("Weitere Spalten", "More columns")
+                )
+            )
         elif ext == ".jsonl":
             data = [json.loads(line) for line in raw.splitlines() if line.strip()]
         else:
             data = json.loads(raw)
     except (ValueError, csv.Error, RecursionError):
-        return out + "<p>Datei nicht lesbar. Bitte Rohansicht öffnen.</p>"
+        return out + tr(
+            "<p>Datei nicht lesbar. Bitte Rohansicht öffnen.</p>",
+            "<p>Unable to read this file. Open the raw view.</p>",
+        )
     path = json.loads(args.get("path", "[]"))
     if not isinstance(path, list) or len(path) > 512:
         raise ValueError()
@@ -216,7 +269,7 @@ def explorer(root, m, args):
     def target(parts, mode=view):
         return link(**dict(base, view=mode, path=json.dumps(parts)))
 
-    out += f'<div class="crumb"><a href="{target([])}">Wurzel</a>'
+    out += f'<div class="crumb"><a href="{target([])}">{tr("Wurzel", "Root")}</a>'
     for n, key in enumerate(path):
         if (
             isinstance(data, dict)
@@ -246,7 +299,7 @@ def explorer(root, m, args):
             or isinstance(value, str)
             and len(value) > 300
         ):
-            return f'<a class="pill" href="{target(parts, "tree")}">{compact(value) if not isinstance(value, str) else "Volltext"} ›</a>'
+            return f'<a class="pill" href="{target(parts, "tree")}">{compact(value) if not isinstance(value, str) else tr("Volltext", "Full text")} ›</a>'
         return compact(value)
 
     columns = list(
@@ -264,7 +317,7 @@ def explorer(root, m, args):
         for key in part:
             value = data[key]
             if isinstance(value, (list, dict)):
-                out += f'<details><summary>{h(str(key))} <small>{compact(value)}</small></summary><a class="pill" href="{target(path + [key])}">Zweig öffnen →</a>'
+                out += f'<details><summary>{h(str(key))} <small>{compact(value)}</small></summary><a class="pill" href="{target(path + [key])}">{tr("Zweig öffnen", "Open branch")} →</a>'
                 for child in (
                     list(value)[:12]
                     if isinstance(value, dict)
@@ -282,7 +335,7 @@ def explorer(root, m, args):
         and all(isinstance(data[i], dict) for i in part)
     ):
         head = "".join(f"<th>{h(k)}</th>" for k in columns)
-        out += f'<div class="message"><table><thead><tr><th>Schlüssel</th>{head}</tr></thead><tbody>'
+        out += f'<div class="message"><table><thead><tr><th>{tr("Schlüssel", "Key")}</th>{head}</tr></thead><tbody>'
         for i in part:
             cells = "".join(
                 "<td>"
@@ -294,7 +347,7 @@ def explorer(root, m, args):
         out += "</tbody></table></div>"
     else:
         columns = [k for k in part if isinstance(k, str)]
-        out += '<div class="message"><table><thead><tr><th>Feld</th><th>Wert</th></tr></thead><tbody>'
+        out += f'<div class="message"><table><thead><tr><th>{tr("Feld", "Field")}</th><th>{tr("Wert", "Value")}</th></tr></thead><tbody>'
         for i in part:
             out += f"<tr><td>{h(str(i))}</td><td>{cell(data[i], path + [i])}</td></tr>"
         out += "</tbody></table></div>"
@@ -307,7 +360,10 @@ def explorer(root, m, args):
             and columns == list(data[part[0]])
         ):
             path_for_fields = path + [part[0]]
-        out += '<details class="info"><summary>Was bedeuten die Felder?</summary><dl>'
+        out += tr(
+            '<details class="info"><summary>Was bedeuten die Felder?</summary><dl>',
+            '<details class="info"><summary>Field descriptions</summary><dl>',
+        )
         for key in columns:
             out += (
                 f"<dt>{h(key)}</dt><dd>{h(describe(fields, path_for_fields, key))}</dd>"
@@ -318,13 +374,17 @@ def explorer(root, m, args):
 
 def pager(base, view, page, more):
     prev = (
-        f'<a href="{link(**base, view=view, p=page - 1)}">← Zurück</a>' if page else ""
+        f'<a href="{link(**base, view=view, p=page - 1)}">← {tr("Zurück", "Previous")}</a>'
+        if page
+        else ""
     )
     following = (
-        f'<a href="{link(**base, view=view, p=page + 1)}">Weiter →</a>' if more else ""
+        f'<a href="{link(**base, view=view, p=page + 1)}">{tr("Weiter", "Next")} →</a>'
+        if more
+        else ""
     )
     return (
-        f'<nav class="tools">{prev} Seite {page + 1} {following}</nav>'
+        f'<nav class="tools">{prev} {tr("Seite", "Page")} {page + 1} {following}</nav>'
         if prev or following
         else ""
     )

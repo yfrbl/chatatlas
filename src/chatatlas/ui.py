@@ -4,9 +4,10 @@ from html import escape as h
 from pathlib import Path
 from urllib.parse import urlencode
 
-from . import explorer, formatting, insights, layout, media
+from . import explorer, formatting, insights, language, layout, media
 from .archive import file_lookup, git, image_pointer, render, search
 from .incremental import report_page
+from .language import tr
 
 ICONS = {
     "atlas": "M12 2a10 10 0 1 1-7.9 16.1L2 22l1.8-4.3A10 10 0 0 1 12 2zM16.5 7.5l-3 6-6 3 3-6z",
@@ -42,7 +43,7 @@ def button(k, label, action):
 
 def date(i):
     return (
-        datetime.fromtimestamp(i["updated"]).strftime("%d.%m.%Y")
+        datetime.fromtimestamp(i["updated"]).strftime(tr("%d.%m.%Y", "%Y-%m-%d"))
         if i["updated"]
         else ""
     )
@@ -90,9 +91,16 @@ def conversation(root, i, args, m):
         raise ValueError()
     controls = ""
     if i["branches"] or len(history) > 1:
-        controls = '<details class="versions"><summary>Verlauf ▾</summary><div>'
+        controls = tr(
+            '<details class="versions"><summary>Verlauf ▾</summary><div>',
+            '<details class="versions"><summary>History ▾</summary><div>',
+        )
         for n in range(len(i["branches"]) + 1):
-            label = f"Alternative {n}" if n else "Aktueller Verlauf"
+            label = (
+                f"Alternative {n}"
+                if n
+                else tr("Aktueller Verlauf", "Current conversation")
+            )
             controls += f'<a href="{url(id=cid, branch=n, find=args.get("find", ""))}">{label}</a>'
         for sha, day in list(history.items())[1:]:
             controls += f'<a href="{url(id=cid, version=sha)}">{day} · {sha[:7]}</a>'
@@ -101,7 +109,7 @@ def conversation(root, i, args, m):
         c = json.loads(git(root, "show", version + ":" + folder + "/conversation.json"))
         i = json.loads(git(root, "show", version + ":" + folder + "/metadata.json"))
         branch = 0
-        controls += f"<small>Stand {history[version]}</small>"
+        controls += f"<small>{tr('Stand', 'Revision')} {history[version]}</small>"
     else:
         c = json.loads((root / folder / "conversation.json").read_text())
     rel = (["conversation.md"] + i["branches"])[branch]
@@ -173,27 +181,32 @@ def conversation(root, i, args, m):
             unplaced=unplaced,
         )
     info = {
-        "Chat-ID": cid,
-        "Verlauf": f"Alternative {branch}" if branch else "Hauptverlauf",
-        "Erstellt": insights.date(i["created"]),
-        "Aktualisiert": insights.date(i["updated"]),
-        "Projekt": i["project"],
-        "Standardmodell": c.get("default_model_slug") or "Ohne Angabe",
-        "Alternativen": len(i["branches"]),
-        "Anhänge": len(attachments)
+        tr("Chat-ID", "Chat ID"): cid,
+        tr("Verlauf", "History"): f"Alternative {branch}"
+        if branch
+        else tr("Hauptverlauf", "Main conversation"),
+        tr("Erstellt", "Created"): insights.date(i["created"]),
+        tr("Aktualisiert", "Updated"): insights.date(i["updated"]),
+        tr("Projekt", "Project"): insights.project_name(i),
+        tr("Standardmodell", "Default model"): c.get("default_model_slug")
+        or tr("Ohne Angabe", "Not recorded"),
+        tr("Alternativen", "Alternatives"): len(i["branches"]),
+        tr("Anhänge", "Attachments"): len(attachments)
         + added
         + len(set(unplaced) - {v["object"] for v in attachments.values()}),
-        "Archiviert": "Ja" if i["archived"] else "Nein",
+        tr("Archiviert", "Archived"): tr("Ja", "Yes")
+        if i["archived"]
+        else tr("Nein", "No"),
     }
     meta = details(info, turns)
     if branch:
         meta = f'<div class="stamp">Alternative {branch}</div>' + meta
     if unplaced:
         pictures = "".join(
-            f'<img loading="lazy" decoding="async" src="{h(obj)}" alt="Generiertes Bild {n}">'
+            f'<img loading="lazy" decoding="async" src="{h(obj)}" alt="{tr("Generiertes Bild", "Generated image")} {n}">'
             for n, obj in enumerate(unplaced, 1)
         )
-        meta += f'<div class="info"><strong>Generierte Bilder dieses Chats ({len(unplaced)})</strong><p>Der Export ordnet diese Bilder keiner bestimmten Antwortvariante zu.</p><div class="message chat-images">{pictures}</div></div>'
+        meta += f'<div class="info"><strong>{tr("Generierte Bilder dieses Chats", "Images generated in this chat")} ({len(unplaced)})</strong><p>{tr("Der Export ordnet diese Bilder keiner bestimmten Antwortvariante zu.", "The export does not link these images to a specific reply branch.")}</p><div class="message chat-images">{pictures}</div></div>'
     return controls, meta + thread(turns, args)
 
 
@@ -201,17 +214,17 @@ def details(info, turns):
     from collections import Counter
 
     labels = Counter(
-        insights.model(meta) or "Ohne Angabe"
+        insights.model(meta) or tr("Ohne Angabe", "Not recorded")
         for role, _, _, meta in turns
         if role == "assistant"
     )
-    info["Nachrichten"] = len(turns)
+    info[tr("Nachrichten", "Messages")] = len(turns)
     if labels:
-        info["Antworten nach Modell"] = " · ".join(
+        info[tr("Antworten nach Modell", "Replies by model")] = " · ".join(
             f"{key} ({n})" for key, n in labels.items()
         )
     pairs = "".join(f"<dt>{h(k)}</dt><dd>{h(str(v))}</dd>" for k, v in info.items())
-    return f'<details class="info"><summary>Details · {len(turns)} Nachrichten</summary><dl>{pairs}</dl></details>'
+    return f'<details class="info"><summary>Details · {language.count(len(turns), ("Nachricht", "Nachrichten"), "message")}</summary><dl>{pairs}</dl></details>'
 
 
 def matches(turns, query):
@@ -239,23 +252,23 @@ def thread(turns, args, *, codex=False):
     fields = "".join(
         f'<input type="hidden" name="{k}" value="{h(v)}">' for k, v in params.items()
     )
-    tools = f'<form class="thread-search">{fields}<input name="find" type="search" aria-label="Im Verlauf suchen" placeholder="Im Verlauf suchen" value="{h(query)}"><button aria-label="Suchen">{icon("search")}</button>'
+    tools = f'<form class="thread-search">{fields}<input name="find" type="search" aria-label="{tr("Im Verlauf suchen", "Search this conversation")}" placeholder="{tr("Im Verlauf suchen", "Search this conversation")}" value="{h(query)}"><button aria-label="{tr("Suchen", "Search")}">{icon("search")}</button>'
     if hits:
         tools += f"<small>{hit + 1} / {len(hits)}</small>"
         for delta, arrow, label in (
-            (-1, "↑", "Vorheriger Treffer"),
-            (1, "↓", "Nächster Treffer"),
+            (-1, "↑", tr("Vorheriger Treffer", "Previous match")),
+            (1, "↓", tr("Nächster Treffer", "Next match")),
         ):
             tools += f'<a aria-label="{label}" href="{url(**params, find=query, hit=(hit + delta) % len(hits))}#match">{arrow}</a>'
     elif query:
-        tools += "<small>Keine Treffer</small>"
+        tools += tr("<small>Keine Treffer</small>", "<small>No matches</small>")
     nav = ""
     if pages > 1:
         nav = '<nav class="tools">'
         for label, n in (
-            ("← Zurück", page - 1),
-            (f"Seite {page + 1} von {pages}", page),
-            ("Weiter →", page + 1),
+            (tr("← Zurück", "← Previous"), page - 1),
+            (f"{tr('Seite', 'Page')} {page + 1} {tr('von', 'of')} {pages}", page),
+            (tr("Weiter →", "Next →"), page + 1),
         ):
             if n == page:
                 nav += f"<span>{label}</span>"
@@ -264,7 +277,12 @@ def thread(turns, args, *, codex=False):
         nav += "</nav>"
     html = [tools + "</form>", nav]
     if not turns:
-        html.append("<p>Keine lesbaren Nachrichten in diesem Verlauf.</p>")
+        html.append(
+            tr(
+                "<p>Keine lesbaren Nachrichten in diesem Verlauf.</p>",
+                "<p>No readable messages in this conversation.</p>",
+            )
+        )
     for n, (role, body, links, metadata) in enumerate(
         turns[page * size : (page + 1) * size], page * size
     ):
@@ -275,7 +293,7 @@ def thread(turns, args, *, codex=False):
                 + "</div>"
                 + markdown(md, "\n\n".join(links))
             )
-            label = "Du"
+            label = tr("Du", "You")
         else:
             pictures = []
             if role == "tool":
@@ -285,10 +303,13 @@ def thread(turns, args, *, codex=False):
             label = "Codex" if codex else "ChatGPT"
             model = insights.model(metadata)
             if role == "assistant" and isinstance(model, str) and model:
-                content += f'<small class="model" title="Modell laut Export">{h(model)}</small>'
+                content += f'<small class="model" title="{tr("Modell laut Export", "Model recorded in the export")}">{h(model)}</small>'
             if role == "tool" and content:
                 content = (
-                    "<details><summary>Werkzeugausgabe</summary>"
+                    tr(
+                        "<details><summary>Werkzeugausgabe</summary>",
+                        "<details><summary>Tool output</summary>",
+                    )
                     + content
                     + "</details>"
                 )
@@ -298,9 +319,11 @@ def thread(turns, args, *, codex=False):
             content += f'<small class="model">{h(metadata["status"])}</small>'
         anchor = 'id="match"' if hits and n == hits[hit] else ""
         html.append(
-            f'<article {anchor} class="{"user" if role == "user" else "reply"}" aria-label="{label}"><div class="message">{content}</div>{button("copy", "Nachricht kopieren", "copy")}</article>'
+            f'<article {anchor} class="{"user" if role == "user" else "reply"}" aria-label="{label}"><div class="message">{content}</div>{button("copy", tr("Nachricht kopieren", "Copy message"), "copy")}</article>'
         )
-    return "".join(html) + nav + button("down", "Zum Ende", "bottom")
+    return (
+        "".join(html) + nav + button("down", tr("Zum Ende", "Jump to bottom"), "bottom")
+    )
 
 
 def codex_page(root, m, args):
@@ -309,34 +332,41 @@ def codex_page(root, m, args):
     if key in tasks:
         title, turns, path, row = tasks[key]
         info = {
-            "Aufgaben-ID": key,
-            "Quelldatei": path,
-            "Archiviert": "Ja" if row.get("archived") else "Nein",
-            "Erstellt": insights.date(row.get("created_at") or row.get("create_time")),
+            tr("Aufgaben-ID", "Task ID"): key,
+            tr("Quelldatei", "Source file"): path,
+            tr("Archiviert", "Archived"): tr("Ja", "Yes")
+            if row.get("archived")
+            else tr("Nein", "No"),
+            tr("Erstellt", "Created"): insights.date(
+                row.get("created_at") or row.get("create_time")
+            ),
         }
         return (
-            f'<a class="pill" href="?codex=1">← Alle Aufgaben</a><h1>{h(title)}</h1>'
+            f'<a class="pill" href="?codex=1">← {tr("Alle Aufgaben", "All tasks")}</a><h1>{h(title)}</h1>'
             + details(info, turns)
             + thread(turns, args, codex=True)
         )
     query = args.get("term", "").strip()
-    out = f'<h1>Codex</h1><form class="tools"><input type="hidden" name="codex" value="1"><input name="term" placeholder="Aufgaben und Nachrichten durchsuchen" aria-label="Codex durchsuchen" value="{h(query)}"><button>Suchen</button></form>'
+    out = f'<h1>Codex</h1><form class="tools"><input type="hidden" name="codex" value="1"><input name="term" placeholder="{tr("Aufgaben und Nachrichten durchsuchen", "Search tasks and messages")}" aria-label="{tr("Codex durchsuchen", "Search Codex")}" value="{h(query)}"><button>{tr("Suchen", "Search")}</button></form>'
     rows = []
     for key, (title, turns, _, row) in tasks.items():
         found = any(query.casefold() in t[1].casefold() for t in turns)
         if query and query.casefold() not in title.casefold() and not found:
             continue
         rows.append(
-            f'<a class="record" href="{url(codex=1, task=key, find=query if found else "")}"><strong>{h(title)}</strong><small>{len(turns)} Nachrichten · {insights.date(row.get("created_at") or row.get("create_time"))}{" · Archiviert" if row.get("archived") else ""}</small></a>'
+            f'<a class="record" href="{url(codex=1, task=key, find=query if found else "")}"><strong>{h(title)}</strong><small>{language.count(len(turns), ("Nachricht", "Nachrichten"), "message")} · {insights.date(row.get("created_at") or row.get("create_time"))}{tr(" · Archiviert", " · Archived") if row.get("archived") else ""}</small></a>'
         )
     return (
         out
-        + f"<p>{len(rows)} Aufgaben</p>"
+        + f"<p>{language.count(len(rows), ('Aufgabe', 'Aufgaben'), 'task')}</p>"
         + "".join(rows)
         + (
             ""
             if tasks
-            else "<p>Dieser Export enthält keine lesbaren Codex-Aufgaben.</p>"
+            else tr(
+                "<p>Dieser Export enthält keine lesbaren Codex-Aufgaben.</p>",
+                "<p>No readable Codex tasks in this export.</p>",
+            )
         )
     )
 
@@ -380,22 +410,25 @@ def page(root, m, args, *, demo=False):
         )
 
     import_link = (
-        '<div class="row">Demo · Nur lesen</div>'
+        tr(
+            '<div class="row">Demo · Nur lesen</div>',
+            '<div class="row">Read-only demo</div>',
+        )
         if demo
-        else f'<a class="row" href="?import=1">{icon("upload")}Backup importieren</a>'
+        else f'<a class="row" href="?import=1">{icon("upload")}{tr("Backup importieren", "Import backup")}</a>'
     )
     views = {
-        "overview": ("stats", "Übersicht", insights.dashboard),
+        "overview": ("stats", tr("Übersicht", "Overview"), insights.dashboard),
         "codex": ("code", "Codex", codex_page),
-        "explorer": ("folder", "Exportdateien", explorer.explorer),
+        "explorer": ("folder", tr("Exportdateien", "Export files"), explorer.explorer),
         "history": (
             "clock",
-            "Backup-Verlauf",
+            tr("Backup-Verlauf", "Backup history"),
             lambda root, m, args: insights.history(root),
         ),
         "settings": (
             "settings",
-            "Einstellungen",
+            tr("Einstellungen", "Settings"),
             lambda root, m, args: insights.settings(root, m),
         ),
     }
@@ -405,29 +438,33 @@ def page(root, m, args, *, demo=False):
         glyph, title, _ = views[key]
         return f'<a class="row {"active" if key == view else ""}" href="?{key}=1">{icon(glyph)}{title}</a>'
 
-    side = f"""<aside><header><a class="brand" href="./">{icon("atlas")} ChatAtlas</a>{button("panel", "Seitenleiste schließen", "toggle")}</header>
+    side = f"""<aside><header><a class="brand" href="./">{icon("atlas")} ChatAtlas</a>{button("panel", tr("Seitenleiste schließen", "Close sidebar"), "toggle")}</header>
     <div class="scroll">{import_link}
-    <button class="row find">{icon("search")}Chats suchen<kbd>⌘ K</kbd></button>
+    <button class="row find">{icon("search")}{tr("Chats suchen", "Search chats")}<kbd>⌘ K</kbd></button>
     {nav("overview")}<a class="row" href="./">{icon("chat")}Chats</a>{nav("codex")}
-    <a class="row" href="?files=1">{icon("library")}Bibliothek</a>
-    <a class="row" href="?archive=1">{icon("archive")}Archivierte Chats</a>
-    <details open class="archive-tools"><summary>Archiv</summary>{nav("explorer")}{nav("history")}<a class="row" href="?report=1">{icon("archive")}Importbericht</a>{nav("settings")}</details>
-    <details open class="projects"><summary>Projekte</summary>"""
+    <a class="row" href="?files=1">{icon("library")}{tr("Bibliothek", "Library")}</a>
+    <a class="row" href="?archive=1">{icon("archive")}{tr("Archivierte Chats", "Archived chats")}</a>
+    <details open class="archive-tools"><summary>{tr("Archiv", "Archive")}</summary>{nav("explorer")}{nav("history")}<a class="row" href="?report=1">{icon("archive")}{tr("Importbericht", "Import report")}</a>{nav("settings")}</details>
+    <details open class="projects"><summary>{tr("Projekte", "Projects")}</summary>"""
     side += "".join(project_row(k) for k in keys[:6])
     if len(keys) > 6:
         side += (
-            f'<details class="extra" {"open" if active in keys[6:] else ""}><summary class="row">{icon("more")}Weitere Projekte ({len(keys) - 6})</summary>'
+            f'<details class="extra" {"open" if active in keys[6:] else ""}><summary class="row">{icon("more")}{tr("Weitere Projekte", "More projects")} ({len(keys) - 6})</summary>'
             + "".join(project_row(k) for k in keys[6:])
             + "</details>"
         )
     if not keys:
-        side += "<small>Keine Projektangaben vorhanden</small>"
-    side += "</details><details open><summary>Deine Chats</summary>"
+        side += tr(
+            "<small>Keine Projektangaben vorhanden</small>",
+            "<small>No project information available</small>",
+        )
+    side += tr(
+        "</details><details open><summary>Deine Chats</summary>",
+        "</details><details open><summary>Your chats</summary>",
+    )
     recent = [i for i in ordered if not i["archived"] and not project_key(i)]
     side += "".join(row(i) for i in recent)
-    side += f"""</details></div><footer><i>{icon("archive")}</i><div>Lokales Archiv<small>{len(chats):,} Chats · {len(keys)} Projekte</small></div></footer><div class="resize" title="Breite ändern · Doppelklick zum Zurücksetzen" role="separator" aria-label="Seitenleistenbreite" aria-orientation="vertical" tabindex="0"></div></aside>""".replace(
-        ",", "."
-    )
+    side += f"""</details></div><footer><i>{icon("archive")}</i><div>{tr("Lokales Archiv", "Local archive")}<small>{language.count(len(chats), ("Chat", "Chats"), "chat")} · {language.count(len(keys), ("Projekt", "Projekte"), "project")}</small></div>{language.switch()}</footer><div class="resize" title="{tr("Breite ändern · Doppelklick zum Zurücksetzen", "Resize · Double-click to reset")}" role="separator" aria-label="{tr("Seitenleistenbreite", "Sidebar width")}" aria-orientation="vertical" tabindex="0"></div></aside>"""
     controls = ""
     heading = ""
     if current:
@@ -436,15 +473,15 @@ def page(root, m, args, *, demo=False):
         heading += "<b>" + h(current["title"]) + "</b>"
         controls, content = conversation(root, current, args, m)
         if not demo:
-            controls += f'<button class="delete" data-kind="chat" data-id="{h(cid)}" data-label="{h(current["title"])}" aria-label="Chat löschen" title="Chat löschen"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg></button>'
+            controls += f'<button class="delete" data-kind="chat" data-id="{h(cid)}" data-label="{h(current["title"])}" aria-label="{tr("Chat löschen", "Delete chat")}" title="{tr("Chat löschen", "Delete chat")}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg></button>'
     elif view:
         _, heading, handler = views[view]
         content = handler(root, m, args)
     elif args.get("files"):
-        heading = "Bibliothek"
+        heading = tr("Bibliothek", "Library")
         content = media.gallery(root, m, demo=demo)
     elif args.get("report"):
-        heading = "Importbericht"
+        heading = tr("Importbericht", "Import report")
         content = report_page(root, m)
     else:
         if q:
@@ -454,32 +491,35 @@ def page(root, m, args, *, demo=False):
                 for i in ordered
                 if i["id"] in ids or q.casefold() in i["title"].casefold()
             ]
-            title = "Suche nach „" + h(q) + "“"
+            title = tr("Suche nach „", "Results for “") + h(q) + tr("“", "”")
         elif selected in projects:
             rows = projects[selected]
             title = icon("folder") + h(names[selected])
         elif archive:
             rows = [i for i in ordered if i["archived"]]
-            title = "Archivierte Chats"
+            title = tr("Archivierte Chats", "Archived chats")
         else:
             rows = ordered
-            title = "Chatverlauf"
-        heading = "ChatAtlas <span>Archiv</span>"
-        content = f'<h1>{title}</h1><form class="filter"><input type="search" placeholder="Chats durchsuchen …" aria-label="Chats durchsuchen" name="q" value="{h(q)}">{icon("search")}</form><div class="list"><small>{len(rows)} Chats</small>'
+            title = tr("Chatverlauf", "Chat history")
+        heading = tr("ChatAtlas <span>Archiv</span>", "ChatAtlas <span>Archive</span>")
+        content = f'<h1>{title}</h1><form class="filter"><input type="search" placeholder="{tr("Chats durchsuchen", "Search chats")} …" aria-label="{tr("Chats durchsuchen", "Search chats")}" name="q" value="{h(q)}">{icon("search")}</form><div class="list"><small>{language.count(len(rows), ("Chat", "Chats"), "chat")}</small>'
         if selected in projects or archive:
             content = content.replace('class="filter"', 'class="filter local"')
         content += "".join(row(i, True) for i in rows)
         if not rows:
-            content += "<p>Keine passenden Chats in diesem Backup.</p>"
+            content += tr(
+                "<p>Keine passenden Chats in diesem Backup.</p>",
+                "<p>No matching chats in this backup.</p>",
+            )
         content += "</div>"
-    return f"""<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-    <link rel="icon" href="data:,"><title>{h(current["title"]) + " · " if current else ""}ChatAtlas</title><style>{STYLE}</style>
-    <body>{side}<div class="shade toggle"></div><main><header>{button("panel", "Seitenleiste öffnen", "toggle")}<div class="heading">{heading}</div>{controls}{button("search", "Chats suchen", "find")}</header>
+    return f"""<!doctype html><html lang="{language.language.get()}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+    <link rel="icon" href="data:,"><title>{h(current["title"]) + " · " if current else ""}ChatAtlas</title><style>{STYLE}{language.CSS}</style>
+    <body>{side}<div class="shade toggle"></div><main><header>{button("panel", tr("Seitenleiste öffnen", "Open sidebar"), "toggle")}<div class="heading">{heading}</div>{controls}{button("search", tr("Chats suchen", "Search chats"), "find")}</header>
     <section>{content}</section></main>
-    <dialog><form><input type="search" name="q" aria-label="Alle Chats suchen" placeholder="Alle Chats durchsuchen …" autofocus required>{button("close", "Schließen", "close")}</form>
-    <div class="results"><small>Zuletzt aktualisiert</small>{"".join(row(i, True) for i in ordered[:8])}</div></dialog>
-    <dialog id="reader"><form method="dialog"><strong></strong><button aria-label="Schließen">✕</button></form><div></div></dialog>
-    <dialog id="confirm-delete"><h2></h2><strong></strong><p></p><p>Dieser Eintrag wird bei künftigen Importen übersprungen. Frühere Git-Stände, der Originalexport und externe Sicherungen bleiben erhalten.</p><div role="alert"></div><footer><button autofocus>Abbrechen</button><button class="confirm">Dauerhaft löschen</button></footer></dialog>
+    <dialog><form><input type="search" name="q" aria-label="{tr("Alle Chats suchen", "Search all chats")}" placeholder="{tr("Alle Chats durchsuchen", "Search all chats")} …" autofocus required>{button("close", tr("Schließen", "Close"), "close")}</form>
+    <div class="results"><small>{tr("Zuletzt aktualisiert", "Recently updated")}</small>{"".join(row(i, True) for i in ordered[:8])}</div></dialog>
+    <dialog id="reader"><form method="dialog"><strong></strong><button aria-label="{tr("Schließen", "Close")}">✕</button></form><div></div></dialog>
+    <dialog id="confirm-delete"><h2></h2><strong></strong><p></p><p>{tr("Dieser Eintrag wird bei künftigen Importen übersprungen. Frühere Git-Stände, der Originalexport und externe Sicherungen bleiben erhalten.", "Future imports will skip this item. Previous Git revisions, the original export and external backups will remain unchanged.")}</p><div role="alert"></div><footer><button autofocus>{tr("Abbrechen", "Cancel")}</button><button class="confirm">{tr("Dauerhaft löschen", "Delete permanently")}</button></footer></dialog>
     <script src="archive.js"></script></body></html>"""
 
 
@@ -547,7 +587,9 @@ article .icon{color:var(--muted);margin:5px -5px 0;width:30px;height:30px}articl
 @media(min-width:761px){body:not(.collapsed) main .toggle,.collapsed aside{display:none}.collapsed{--width:0px}}
 @media(max-width:760px){main{margin:0}body:not(.opened) aside{display:none}.opened .shade{position:fixed;inset:0;z-index:4}.bottom{left:50%}section{padding-inline:16px}header{padding:0 8px;gap:5px}.heading a,.heading span,.list .row small{display:none}.user .message{max-width:90%}.user .copy{opacity:1}}
 """
-SCRIPT = """
+SCRIPT = (
+    language.JS
+    + """
 const $=s=>document.querySelector(s), dialog=$('dialog:not([id])'), side=$('.scroll');
 const mobile=matchMedia('(max-width:760px)');
 if(localStorage.hidePanel==='true')document.body.classList.add('collapsed');
@@ -573,7 +615,7 @@ if(filter){
      a.hidden=!a.textContent.toLocaleLowerCase().includes(q);
      if(!a.hidden)n++;
    }
-   $('.list>small').textContent=n+' Chats';
+   $('.list>small').textContent=n+countLabel(n,' Chat',tr(' Chats',' chats'));
  };
  if(filter.classList.contains('local'))filter.onsubmit=e=>e.preventDefault();
 }
@@ -597,13 +639,14 @@ document.querySelectorAll('article .copy').forEach(btn=>btn.onclick=async()=>{
 });
 for(const pre of document.querySelectorAll('pre:has(code)')){
  const btn=document.createElement('button');
- btn.textContent='Code kopieren';btn.style.float='right';
- btn.onclick=async()=>{await navigator.clipboard.writeText(pre.querySelector('code').textContent);btn.textContent='Kopiert';setTimeout(()=>btn.textContent='Code kopieren',1300)};
+ btn.textContent=tr('Code kopieren','Copy code');btn.style.float='right';
+ btn.onclick=async()=>{await navigator.clipboard.writeText(pre.querySelector('code').textContent);btn.textContent=tr('Kopiert','Copied');setTimeout(()=>btn.textContent=tr('Code kopieren','Copy code'),1300)};
  pre.prepend(btn);
 }
 if(sessionStorage.sideTop)side.scrollTop=Number(sessionStorage.sideTop);
 window.addEventListener('pagehide',()=>sessionStorage.sideTop=side.scrollTop);
 """
+)
 
 STYLE += (
     media.CSS
@@ -630,9 +673,9 @@ for(const btn of document.querySelectorAll('button.delete')){
   const {kind,id,label}=btn.dataset;
   deletion={kind,id};
   const chat=kind==='chat';
-  removal.querySelector('h2').textContent=chat?'Chat löschen?':'Datei überall löschen?';
+  removal.querySelector('h2').textContent=chat?tr('Chat löschen?','Delete chat?'):tr('Datei überall löschen?','Delete file everywhere?');
   removal.querySelector('strong').textContent=label;
-  removal.querySelector('p').textContent=chat?'Alle Antwortzweige werden aus dem lokalen Archiv entfernt. Medien bleiben in der Bibliothek.':'Die Datei wird aus der Bibliothek und allen verknüpften Chats entfernt. Auch identische Kopien werden gesperrt.';
+  removal.querySelector('p').textContent=chat?tr('Alle Antwortzweige werden aus dem lokalen Archiv entfernt. Medien bleiben in der Bibliothek.','All conversation branches will be removed from the local archive. Media will remain in the library.'):tr('Die Datei wird aus der Bibliothek und allen verknüpften Chats entfernt. Auch identische Kopien werden gesperrt.','The file will be removed from the library and all linked chats. Identical copies will also be excluded.');
   removal.querySelector('[role=alert]').textContent='';
   removal.showModal();
  };
@@ -642,11 +685,11 @@ removal.oncancel=e=>{if(confirmButton.disabled)e.preventDefault()};
 confirmButton.onclick=async()=>{
  const buttons=removal.querySelectorAll('button');
  buttons.forEach(b=>b.disabled=true);
- confirmButton.textContent='Wird gelöscht …';
+ confirmButton.textContent=tr('Wird gelöscht …','Deleting …');
  try{
   const response=await fetch('delete',{method:'POST',headers:{'X-Archive-Delete':'confirm','Content-Type':'application/json'},body:JSON.stringify(deletion)});
   if(!response.ok){
-    if(response.status===409)throw new Error('Archiv ist gerade belegt.');
+    if(response.status===409)throw new Error(tr('Archiv ist gerade belegt.','The archive is busy.'));
     const data=await response.json();
     throw new Error(data.error);
   }
@@ -655,7 +698,7 @@ confirmButton.onclick=async()=>{
  }catch(error){
   removal.querySelector('[role=alert]').textContent=error.message;
   buttons.forEach(b=>b.disabled=false);
-  confirmButton.textContent='Dauerhaft löschen';
+  confirmButton.textContent=tr('Dauerhaft löschen','Delete permanently');
  }
 };
 """

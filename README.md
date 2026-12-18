@@ -17,11 +17,13 @@ Search across exports, revisit earlier answers, and keep your chats in Markdown 
   <img width="100%" src="docs/images/archive-light.png" alt="A fictional astrophotography chat with project folders, a shooting schedule and syntax-highlighted Python code.">
 </picture>
 
-<sub>Actual viewer with fictional data. The interface is currently in German. Your conversations keep their original language.</sub>
+<sub>Actual viewer with fictional data. The viewer supports English and German. Your conversations keep their original language.</sub>
 
 </div>
 
 ## Quick start
+
+ChatAtlas follows your browser’s language preference. Switch between **English** and **Deutsch** on the import page or at the bottom of the sidebar. A local cookie saves your choice. For English terminal output, use `chatatlas --lang en` before the subcommand, for example `chatatlas --lang en verify`.
 
 With [uv](https://docs.astral.sh/uv/) and Git 2.28+ installed, download or clone this repository and run the following command from its root.
 
@@ -49,7 +51,7 @@ The comparison refers to the bundled `index.html` viewer. Export contents and vi
 
 ### Revisit an earlier answer
 
-Open **Verlauf** on a chat that changed between imports. Choose a dated revision to read the earlier answer, then return to the current conversation. In this example, a revised photography schedule moves the Milky Way shoot from 22:00 to 23:45.
+Open **History** on a chat that changed between imports. Choose a dated revision to read the earlier answer, then return to the current conversation. In this example, a revised photography schedule moves the Milky Way shoot from 22:00 to 23:45.
 
 ![Switching between two local Git revisions of a fictional photography schedule.](docs/images/history.gif)
 
@@ -83,8 +85,8 @@ chatatlas serve
 The original `chatgpt-archive` command still works. Both commands use the same archive directory.
 
 1. **Open the printed URL.** The server listens on `127.0.0.1`. No API key or hosted account is required to read an export.
-2. **Choose the export.** Use **Dateien auswählen** for ZIPs or drag them into the window. Select all parts of a multipart export together. For an extracted folder, use **Ordner auswählen**. On macOS, the native picker reads the folder directly.
-3. **Click Import starten.** Follow the progress indicator, then open **Importbericht** to review additions, changes and missing entries.
+2. **Choose the export.** Use **Select files** for ZIPs or drag them into the window. Select all parts of a multipart export together. For an extracted folder, use **Select folder**. On macOS, the native picker reads the folder directly.
+3. Click **Start import**. Follow the progress indicator, then open **Import report** to review additions, changes and missing entries.
 4. **Repeat with the same archive directory.** Unchanged chats can be reused. A later import keeps chats absent from that export unless you explicitly delete them.
 
 The default location is `~/Documents/ChatGPT-Archiv`. Use a separate directory per account. To change it, pass `--archive PATH` before the command each time. [Choosing an archive location](docs/usage.md#choose-a-location)

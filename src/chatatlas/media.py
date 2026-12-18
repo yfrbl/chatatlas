@@ -3,6 +3,8 @@ from html import escape as h
 from pathlib import Path
 from urllib.parse import quote
 
+from .language import tr
+
 IMAGES = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif", ".bmp"}
 MIMES = {ext: "image/" + ext[1:] for ext in IMAGES}
 MIMES.update(
@@ -120,7 +122,13 @@ def add_generated_images(
         additions.append((index, when.timestamp() if when else 0, obj))
     for index, _, obj in sorted(additions, reverse=True):
         turns.insert(
-            index + 1, ("image", "", [f"![Generiertes Bild](../../{obj})"], {})
+            index + 1,
+            (
+                "image",
+                "",
+                [f"![{tr('Generiertes Bild', 'Generated image')}](../../{obj})"],
+                {},
+            ),
         )
     return len(additions)
 
@@ -201,19 +209,19 @@ def library(root, m):
 
 def gallery(root, m, *, demo=False):
     html = [
-        '<h1>Bibliothek</h1><input class="media-search" type="search" placeholder="Dateien suchen …" aria-label="Dateien suchen"><div class="tabs">'
+        f'<h1>{tr("Bibliothek", "Library")}</h1><input class="media-search" type="search" placeholder="{tr("Dateien suchen", "Search files")} …" aria-label="{tr("Dateien suchen", "Search files")}"><div class="tabs">'
     ]
-    for k in [
-        "Alle",
-        "Bilder",
-        "PDF",
-        "Dokumente",
-        "Audio & Video",
-        "Generierte Bilder",
-        "Generiert",
-        "Intern",
+    for k, label in [
+        ("Alle", "All"),
+        ("Bilder", "Images"),
+        ("PDF", "PDF"),
+        ("Dokumente", "Documents"),
+        ("Audio & Video", "Audio & Video"),
+        ("Generierte Bilder", "Generated images"),
+        ("Generiert", "Generated"),
+        ("Intern", "Internal"),
     ]:
-        html.append(f'<button data-tab="{h(k)}">{h(k)}</button>')
+        html.append(f'<button data-tab="{h(k)}">{h(tr(k, label))}</button>')
     html.append("</div>")
     missing = {}
     for row, item in generation_records(root, m):
@@ -221,40 +229,44 @@ def gallery(root, m, *, demo=False):
             missing[row["file_id"]] = row
     if missing:
         html.append(
-            f'<details class="info"><summary>Bildgenerierungen ohne Datei ({len(missing)})</summary><p>Der Export enthält nur Metadaten. Bei einem späteren Import wird die Datei anhand ihrer ID erneut gesucht.</p>'
+            f'<details class="info"><summary>{tr("Bildgenerierungen ohne Datei", "Generated images without files")} ({len(missing)})</summary><p>{tr("Der Export enthält nur Metadaten. Bei einem späteren Import wird die Datei anhand ihrer ID erneut gesucht.", "The export contains only metadata. Future imports will look for each file by ID.")}</p>'
         )
         for fid, row in missing.items():
             thread = row.get("origination_thread_id")
             link = (
-                f'<a class="pill" href="?id={quote(thread)}">Zum Chat</a>'
+                f'<a class="pill" href="?id={quote(thread)}">{tr("Zum Chat", "Open chat")}</a>'
                 if thread in m["chats"]
                 else ""
             )
             html.append(
-                f'<div class="record"><strong>{h(str(row.get("file_name") or "Bild"))}</strong><small>{h(fid)}</small>{link}</div>'
+                f'<div class="record"><strong>{h(str(row.get("file_name") or tr("Bild", "Image")))}</strong><small>{h(fid)}</small>{link}</div>'
             )
         html.append("</details>")
     html.append('<small id="media-count"></small><div class="grid">')
     for name, obj, kind, made, cid in library(root, m):
         src = h(obj)
         label = h(name)
-        ext = h(Path(name).suffix[1:].upper() or "Datei")
+        ext = h(Path(name).suffix[1:].upper() or tr("Datei", "File"))
         if kind == "Bilder":
             cover = f'<img loading="lazy" decoding="async" src="{src}" alt="">'
         else:
             cover = f"<b>{ext}</b>"
-        link = f'<a href="?id={quote(cid)}">Zum Chat</a>' if cid else ""
+        link = (
+            f'<a href="?id={quote(cid)}">{tr("Zum Chat", "Open chat")}</a>'
+            if cid
+            else ""
+        )
         delete = (
             ""
             if demo or kind == "Intern"
-            else f'<button class="delete" data-kind="media" data-id="{h(Path(obj).stem)}" data-label="{label}" aria-label="Datei löschen">Löschen</button>'
+            else f'<button class="delete" data-kind="media" data-id="{h(Path(obj).stem)}" data-label="{label}" aria-label="{tr("Datei löschen", "Delete file")}">{tr("Löschen", "Delete")}</button>'
         )
         html.append(f"""<div class="tile" data-kind="{h(kind)}" data-made="{int(made)}" {"hidden" if kind == "Intern" else ""}>
         <button class="cover" title="{label}" aria-label="{label}">{cover}</button>
         <strong title="{label}">{label}</strong><div><a href="{src}" download="{label}">Download</a> {link} {delete}</div></div>""")
     return (
         "".join(html)
-        + """</div><dialog id="preview"><form method="dialog"><strong></strong><button aria-label="Vorschau schließen">✕</button></form><div></div></dialog>"""
+        + f"""</div><dialog id="preview"><form method="dialog"><strong></strong><button aria-label="{tr("Vorschau schließen", "Close preview")}">✕</button></form><div></div></dialog>"""
     )
 
 
@@ -286,7 +298,7 @@ if(grid){
    tile.hidden=!ok||!tile.querySelector('strong').textContent.toLowerCase().includes(search.value.toLowerCase());
    if(!tile.hidden)count++;
   }
-  document.querySelector('#media-count').textContent=count+' Dateien';
+  document.querySelector('#media-count').textContent=count+countLabel(count,tr(' Datei',' file'),tr(' Dateien',' files'));
  }
  tabs.forEach(b=>b.onclick=()=>{category=b.dataset.tab;show()});search.oninput=show;show();
  const stage=preview.querySelector('div');

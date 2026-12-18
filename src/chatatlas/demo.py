@@ -117,12 +117,12 @@ def populate(base: Path) -> Path:
     return target
 
 
-def run():
+def run(*, default_language=None):
     with tempfile.TemporaryDirectory() as tmp:
         old = os.environ.get("CHATGPT_ARCHIVE_APP_SYNC")
         os.environ["CHATGPT_ARCHIVE_APP_SYNC"] = "0"
         try:
-            serve(populate(Path(tmp)), demo=True)
+            serve(populate(Path(tmp)), demo=True, default_language=default_language)
         finally:
             if old is None:
                 os.environ.pop("CHATGPT_ARCHIVE_APP_SYNC", None)

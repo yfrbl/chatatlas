@@ -7,6 +7,8 @@ from collections import defaultdict
 from contextlib import closing
 from pathlib import Path
 
+from .language import tr
+
 
 def database(path):
     return closing(
@@ -40,11 +42,14 @@ def desktop_projects(home):
 def sync_projects(manifest, ids, explicit, home=None):
     """Match only known chat IDs. Missing or ambiguous rows never erase links."""
     if os.environ.get("CHATGPT_ARCHIVE_APP_SYNC") == "0":
-        return "Lokaler App-Abgleich deaktiviert."
+        return tr(
+            "Lokaler App-Abgleich deaktiviert.", "Local project matching is disabled."
+        )
     if home is None:
         home = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex")
-    fallback = (
-        "App-Abgleich nicht verfügbar. Gespeicherte Zuordnungen bleiben erhalten."
+    fallback = tr(
+        "App-Abgleich nicht verfügbar. Gespeicherte Zuordnungen bleiben erhalten.",
+        "Local app unavailable. Saved project assignments were kept.",
     )
     try:
         if not (home / ".codex-global-state.sqlite").is_file():
@@ -71,7 +76,10 @@ def sync_projects(manifest, ids, explicit, home=None):
             if hits or projects.keys() & manifest["projects"].keys():
                 matched.append((projects, hits))
         if len(matched) != 1:
-            return "Kein eindeutiges App-Konto. Bisherige Zuordnungen bleiben erhalten."
+            return tr(
+                "Kein eindeutiges App-Konto. Bisherige Zuordnungen bleiben erhalten.",
+                "No unique account match. Previous assignments were kept.",
+            )
         names, hits = matched[0]
         links = {
             cid: next(iter(pids))
@@ -84,6 +92,6 @@ def sync_projects(manifest, ids, explicit, home=None):
     manifest["projects"].update(names)
     manifest["membership"].update(links)
     return (
-        f"Lokale App · {len(names)} Projekte · {len(links)} eindeutige Chat-Zuordnungen · "
-        f"{changed} neu oder geändert. Der App-Cache kann unvollständig sein."
+        f"{tr('Lokale App', 'Local app')} · {len(names)} {tr('Projekte', 'Projects')} · {len(links)} {tr('eindeutige Chat-Zuordnungen', 'unique chat assignments')} · "
+        f"{changed} {tr('neu oder geändert. Der App-Cache kann unvollständig sein.', 'new or changed. The app cache may be incomplete.')}"
     )
