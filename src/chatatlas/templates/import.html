@@ -18,7 +18,7 @@
     </ol>
   </div>
   <footer>
-    <i>{{ icon('archive') }}</i><div>{{ tr('local_archive') }}</div>
+    <i>{{ icon('archive') }}</i><div>{{ tr('server_archive' if server else 'local_archive') }}</div>
     {% include "language.html" %}
   </footer>
 </aside>

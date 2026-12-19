@@ -331,6 +331,7 @@
   "server_limits": "Export exceeds the limits or contains unsafe paths. Check the files and upload a smaller export.",
   "server_privacy": "This shared archive is stored on the server. Everyone with access can read, import and delete data.",
   "server_space": "Not enough free space. Free up space on the server and try again.",
+  "server_archive": "Server archive",
   "server_store": "Server storage",
   "server_upload": "Uploading to your server",
   "settings": "Settings",

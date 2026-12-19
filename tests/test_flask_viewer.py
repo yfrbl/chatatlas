@@ -30,6 +30,7 @@ class FlaskViewerTest(unittest.TestCase):
             "language.js",
             "archive.js",
             "archive.css",
+            "echo.svg",
             "import.js",
             "preflight.js",
             "import.css",

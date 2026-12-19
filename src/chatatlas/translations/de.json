@@ -331,6 +331,7 @@
   "server_limits": "Grenzwert überschritten oder ungültiger Dateipfad. Prüfe die Dateien und lade einen kleineren Export hoch.",
   "server_privacy": "Dieses gemeinsame Archiv liegt auf dem Server. Alle mit Zugriff können Daten lesen, importieren und löschen.",
   "server_space": "Nicht genug Platz. Gib Speicher auf dem Server frei und versuche es erneut.",
+  "server_archive": "Serverarchiv",
   "server_store": "Serverspeicher",
   "server_upload": "Übertragung an deinen Server",
   "settings": "Einstellungen",

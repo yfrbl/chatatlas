@@ -41,6 +41,21 @@ class ServerTest(unittest.TestCase):
             time.sleep(0.02)
         self.fail("worker timed out")
 
+    def test_server_branding(self):
+        self.client = create_app(
+            self.root, server=True, default_language="en"
+        ).test_client()
+        with self.client.get("/echo.svg") as icon:
+            self.assertEqual(icon.mimetype, "image/svg+xml")
+        for path in ["/?import=1", "/"]:
+            html = self.client.get(path).get_data(as_text=True)
+            self.assertIn('href="echo.svg"', html)
+            self.assertIn("Server archive", html)
+            self.assertNotIn("Local archive", html)
+            if path == "/?import=1":
+                self.upload()
+                self.assertEqual(self.wait()["result"]["count"], 1)
+
     def test_proxy_boundary(self):
         client = create_app(self.root, server=True, proxy="proxy").test_client()
         self.assertEqual(client.get("/healthz").json, {"status": "ok"})

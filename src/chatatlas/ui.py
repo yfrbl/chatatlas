@@ -15,7 +15,7 @@ from .templates import render as render_view
 from .templates import trusted
 
 ICONS = {
-    "atlas": "M12 2a10 10 0 1 1 0 20a10 10 0 1 1 0-20ZM12 2C6 7 6 17 12 22C18 17 18 7 12 2ZM2 12h20",
+    "atlas": "M5 19A9.8 9.8 0 1 1 10 21.6L3 22.5ZM12 2.25C6.8 6.7 6.8 16 12 21.75C17.2 16 17.2 6.7 12 2.25M2.2 12H21.8",
     "stats": "M4 20V10m8 10V4m8 16v-6",
     "code": "M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18",
     "clock": "M12 3a9 9 0 1 1-9 9 9 9 0 0 1 9-9m0 4v5l4 2",

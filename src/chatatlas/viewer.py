@@ -34,6 +34,7 @@ def create_app(
 ):
     root = root.resolve()
     app = Flask(__name__, static_folder=None)
+    app.jinja_env.globals["server"] = server
     app.url_map.merge_slashes = False
     app.config["ARCHIVE_HOST"] = "127.0.0.1"
     m = load(root) if (root / "manifest.json").is_file() else {"chats": {}}
@@ -293,6 +294,7 @@ def create_app(
             "preflight.js",
             "htmx.min.js",
             "archive.css",
+            "echo.svg",
             "import.css",
             "language.css",
             "language.js",

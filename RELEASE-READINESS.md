@@ -8,14 +8,14 @@ This is a candidate for evaluation, not a production release.
 
 | Check | Result |
 | --- | --- |
-| Python | 58 unit and integration tests passed on macOS, Python 3.14 |
+| Python | 59 unit and integration tests passed on macOS, Python 3.14 |
 | Linux ARM64 | Native Docker, 3,000 synthetic chats, repeated import, unchanged Git HEAD, recreation and recovery into a second volume passed |
 | Linux AMD64 | Same tests under Docker emulation on ARM64 passed |
 | Recovery | Git fsck, media digest, SQLite integrity and chat IDs verified after restore |
-| Browser | Synthetic English server import resumed progress after reload and completed in Chrome |
+| Browser | Echo mark and SVG favicon verified on six views in light or dark mode. Synthetic English server import resumed progress after reload and completed in Chrome |
 | Proxy | Isolated Docker network, a simulated proxy peer received HTTP 200 and another peer HTTP 403. Unit checks cover mismatched origins and spoofed forwarding headers. |
 | Packaging | Compose configuration checked with a local placeholder for Umbrel's injected service. No live Umbrel installation. |
-| Privacy | Scanned reachable Git blobs, author records, candidate sources and store assets for email addresses, local identifiers, paths, credentials and URL tokens. Local OCR sampled 28 frames across 17 raster assets. No unexpected matches in the defined checks. This cannot prove absence of all private content. |
+| Privacy | Scanned reachable Git blobs, author records, candidate sources and store assets for email addresses, local identifiers, paths, credentials and URL tokens. Local OCR sampled 56 frames across 34 raster assets. No unexpected matches in the defined checks. This cannot prove absence of all private content. |
 
 The large-count test uses short fictional chats and a small attachment. It does
 not benchmark a multi-gigabyte upload through a real Umbrel proxy. Existing
@@ -25,7 +25,7 @@ this candidate may not resolve until the project is public.
 
 ## Security hold
 
-Local OCI index `sha256:9ab20826374831a143c4fbc0c18744e04a1ce0a3aa565c3873576b06cd145d14`.
+Local OCI index `sha256:fdf8556663b6a75c2b0346362e516ba6b8f31779a747c8911085fb4d6474f7f1`.
 This identifies the tested local build, not a public registry artifact.
 
 Trivy 0.77.0 reported no findings in the AMD64 scan. On ARM64 it reported

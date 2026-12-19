@@ -12,4 +12,4 @@
     {% elif not keys %}<small>{{ tr("no_project_information_available") }}</small>{% endif %}
     </details><details open><summary>{{ tr("your_chats") }}</summary>
     {% for chat in recent %}{{ row(chat) }}{% endfor %}
-    </details></div><footer><i>{{ icon("archive") }}</i><div>{{ tr("local_archive") }}<small>{{ count_label(total, "chat") }} · {{ count_label(keys|length, "project") }}</small></div>{% include "language.html" %}</footer><div class="resize" title="{{ tr("resize_double_click_to_reset") }}" role="separator" aria-label="{{ tr("sidebar_width") }}" aria-orientation="vertical" tabindex="0"></div></aside>
+    </details></div><footer><i>{{ icon("archive") }}</i><div>{{ tr('server_archive' if server else 'local_archive') }}<small>{{ count_label(total, "chat") }} · {{ count_label(keys|length, "project") }}</small></div>{% include "language.html" %}</footer><div class="resize" title="{{ tr("resize_double_click_to_reset") }}" role="separator" aria-label="{{ tr("sidebar_width") }}" aria-orientation="vertical" tabindex="0"></div></aside>
