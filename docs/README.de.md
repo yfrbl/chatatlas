@@ -45,7 +45,7 @@ Am rechten Rand der Seitenleiste lässt sich die Breite mit der Maus oder mit de
 
 ## Docker und Umbrel
 
-**1.0.0-rc.2 · Privater Release Candidate.** Starte im Projektordner
+**ChatAtlas 1.0.0 · Docker** Starte im Projektordner
 `docker compose up --build -d` und öffne [ChatAtlas](http://127.0.0.1:8080/).
 Die lokale Docker-Variante ist für einen vertrauenswürdigen Rechner gedacht.
 Sie hat keine Anmeldung. Auf dem Server teilen alle Berechtigten ein Archiv.

@@ -8,7 +8,7 @@ before any submission. Do not publish this directory directly.
 ## Local verification
 
 1. Build the image from the repository root. See [server operations](../../docs/server.md).
-2. Run `python3 scripts/smoke-server.py chatatlas:1.0.0-rc.2 arm64 3000`
+2. Run `python3 scripts/smoke-server.py chatatlas:1.0.0 arm64 3000`
    and repeat with amd64. These checks use throwaway volumes and only synthetic data.
 3. On a disposable umbrelOS 2.x device, stage the two YAML files and a data
    directory owned by 1000:1000 in the local store. Umbrel pulls the image
@@ -34,7 +34,7 @@ before any submission. Do not publish this directory directly.
 Confirm the license with counsel and Umbrel. Use the official request form
 first. Do not submit a package PR unless appropriate under the current rules.
 For an approved package, check the exact public image index using
-`docker buildx imagetools inspect ghcr.io/yfrbl/chatatlas:1.0.0-rc.2`.
+`docker buildx imagetools inspect ghcr.io/yfrbl/chatatlas:1.0.0`.
 Use the digest of the registry index with both Linux platforms. Run `python3 scripts/prepare-umbrel.py DIGEST DESTINATION` for a verified local copy. In a separate
 distribution copy replace the **entire** digest expression after @ with the
 literal sha256 digest, retaining the release tag. The expression deliberately

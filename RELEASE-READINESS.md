@@ -1,4 +1,4 @@
-# ChatAtlas 1.0.0-rc.2 · Private release review
+# ChatAtlas 1.0.0 · Private release review
 
 **HOLD. No release, registry push, store submission or public repository change.**
 The desktop CLI remains local. The server is a separate single-archive deployment.
@@ -8,24 +8,30 @@ This is a candidate for evaluation, not a production release.
 
 | Check | Result |
 | --- | --- |
-| Python | 60 unit and integration tests passed on macOS, Python 3.14 |
+| Python | 61 unit and integration tests passed on macOS, Python 3.14 |
 | Linux ARM64 | Native Docker, 3,000 synthetic chats, repeated import, unchanged Git HEAD, recreation and recovery into a second volume passed |
 | Linux AMD64 | Same tests under Docker emulation on ARM64 passed |
 | Recovery | Git fsck, media digest, SQLite integrity and chat IDs verified after restore |
 | Browser | Echo mark and SVG favicon verified on six views in light or dark mode. Synthetic English server import resumed progress after reload and completed in Chrome |
 | Proxy | Isolated Docker network, a simulated proxy peer received HTTP 200 and another peer HTTP 403. Unit checks cover mismatched origins and spoofed forwarding headers. |
-| Packaging | Compose configuration checked with a local placeholder for Umbrel's injected service. Private Umbrel Home test on 2.0.1 passed RC1 to RC2 update, Echo dashboard rendering, authentication, direct peer rejection and chat persistence. An offline RC1 archive was restored separately and rendered correctly. No media or large imports in this device test. |
+| Packaging | Compose configuration checked with a local placeholder for Umbrel's injected service. Private Umbrel Home test on 2.0.1 passed RC1 to RC2 update, Echo dashboard rendering, authentication, direct peer rejection and chat persistence. An offline RC1 archive was restored separately and rendered correctly. The 1.0.0 install used the final app ID, a loopback image source and an embedded Echo icon. The device stayed on umbrelOS 2.0.1. |
 | Privacy | Scanned reachable Git blobs, author records, candidate sources and store assets for email addresses, local identifiers, paths, credentials and URL tokens. Local OCR sampled 56 frames across 34 raster assets. No unexpected matches in the defined checks. This cannot prove absence of all private content. |
 
-The large-count test uses short fictional chats and a small attachment. It does
-not benchmark a multi-gigabyte upload through a real Umbrel proxy. Existing
+On an Umbrel Home, the signed-in browser imported 2,610 short synthetic
+chats and 2,610 distinct PNG images (half with .dat file names). The ZIP
+was 843,706,284 bytes. One run took 122.6 seconds from the import click to
+completion, including 103.5 seconds for the upload request through Umbrel.
+The search index contained all chat IDs. All library links and image types
+matched the expected set. Twelve chat opens including image decoding took
+275 ms at the median during concurrent validation. Network conditions and
+the mix of short chats limit comparisons with other archives. Existing
 desktop data and real user exports are outside the test set. The author name,
 GitHub handle and GitHub noreply identity are intentional. The public links in
 this candidate may not resolve until the project is public.
 
 ## Container security review
 
-Local OCI index `sha256:8fe5106efea8ceab3a6d91745efd229d067cedac7f3d6c1510d2e885d18a28d2`.
+Local OCI index `sha256:e10655b6b2b9cef001cac3b3a0f96f24bcae7dd474c8442f028a3fe1147e98bd`.
 This identifies the tested local build. Registry publication remains on hold.
 
 Trivy 0.77.0 (database updated 2026-12-19 13:11 UTC) scanned OS and Python
@@ -82,9 +88,9 @@ Keep the CycloneDX inventories and Trivy JSON reports private.
 
 Use a clean checkout. Run `uv sync --locked --extra server`, the test suite,
 `uv build`, and `sh packaging/umbrel/verify-compose.sh`. With a multi-platform
-builder, use `docker buildx build --pull --no-cache --platform linux/arm64,linux/amd64 --load -t chatatlas:1.0.0-rc.2 .`.
+builder, use `docker buildx build --pull --no-cache --platform linux/arm64,linux/amd64 --load -t chatatlas:1.0.0 .`.
 Follow the two [smoke tests](packaging/umbrel/README.md) with synthetic data.
-For each architecture export the image using `docker image save --platform linux/ARCH -o image.tar chatatlas:1.0.0-rc.2` outside the checkout.
+For each architecture export the image using `docker image save --platform linux/ARCH -o image.tar chatatlas:1.0.0` outside the checkout.
 Run Trivy offline against the tar with an updated database, producing
 CycloneDX and JSON reports. Keep private reports out of the release repository.
 The [store gallery](packaging/umbrel/assets/) contains only fictional examples.

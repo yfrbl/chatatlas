@@ -297,7 +297,7 @@ def settings(root, m):
 
     about = f"""<h2>{icon("atlas")} {tr("about_atlas")}</h2>
     <div class="record"><strong>ChatAtlas {h(version("chatatlas"))}</strong>
-    <span>Created by Yannic Fraebel</span>
+    <span>{tr("author_atlas")}</span>
     <a class="source" href="https://github.com/yfrbl/chatatlas" rel="noreferrer">GitHub ↗</a>
     <a class="source" href="https://github.com/yfrbl/chatatlas/blob/main/LICENSE" rel="noreferrer">{tr("license_atlas")} ↗</a>
     <a class="source" href="https://github.com/yfrbl" rel="noreferrer">{tr("commercial_atlas")} ↗</a></div>"""

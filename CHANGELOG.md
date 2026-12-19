@@ -1,5 +1,11 @@
 # ChatAtlas changelog
 
+## 1.0.0 · Unreleased
+
+- Use the ChatAtlas name and app ID for the Umbrel package.
+- Localize author, licensing and server import labels in German and English.
+- Verify a media-rich import on Umbrel Home through the signed-in web interface.
+
 ## 1.0.0-rc.2 · Private candidate
 
 - Detect the Umbrel 2 host gateway without a fixed bridge IP or proxy container.

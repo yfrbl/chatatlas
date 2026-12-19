@@ -56,6 +56,22 @@ class ServerTest(unittest.TestCase):
                 self.upload()
                 self.assertEqual(self.wait()["result"]["count"], 1)
 
+    def test_release_labels(self):
+        self.upload()
+        self.wait()
+        for lang, label in (("de", "Lizenzbedingungen"), ("en", "License terms")):
+            client = create_app(
+                self.root, server=True, default_language=lang
+            ).test_client()
+            settings = client.get("/?settings=1").text
+            self.assertIn(label, settings)
+            self.assertIn("Yannic Fraebel", settings)
+            for path in ["/?settings=1", "/?import=1", "/"]:
+                self.assertNotRegex(
+                    client.get(path).text,
+                    r"ChatAtlas Test|· (Draft|Entwurf)|ChatAtlas 1\.0\.0rc",
+                )
+
     def test_umbrel_bridge(self):
         default = "eth0 00000000 0100150A 0003 0 0 0 00000000"
         subnet = "eth0 0000150A 00000000 0001 0 0 0 0000FFFF"

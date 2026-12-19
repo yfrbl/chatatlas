@@ -91,7 +91,7 @@ Search by a phrase from the answer, even if it never appeared in the title. Open
 
 ## Docker and Umbrel
 
-**1.0.0-rc.2 · Private release candidate.** Run `docker compose up --build -d`
+**ChatAtlas 1.0.0 · Docker** Run `docker compose up --build -d`
 from this checkout and open [localhost](http://127.0.0.1:8080/).
 The local Docker profile is for a trusted computer. It has no login.
 Server imports send the export to the host. Anyone with access shares the archive.

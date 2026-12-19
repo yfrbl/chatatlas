@@ -52,7 +52,9 @@ def create_app(
             "count": len(m["chats"]),
             "projects": len(m["projects"]),
             "files": progress.state["files"],
-            "projectSync": progress.state["projectSync"],
+            "projectSync": tr("server_projects")
+            if server
+            else progress.state["projectSync"],
             "summary": progress.state["summary"],
             "missing": sum(len(c["missing"]) for c in m["chats"].values()),
         }
