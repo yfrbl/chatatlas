@@ -1,8 +1,8 @@
-manifestVersion: 1.1
+manifestVersion: 2.0
 id: chatatlas
 category: productivity
 name: ChatAtlas
-version: "1.0.0-rc.1"
+version: "1.0.0-rc.2"
 tagline: Search and preserve your ChatGPT history
 description: >-
   Import ChatGPT exports into a private, searchable archive on your Umbrel.

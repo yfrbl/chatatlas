@@ -1,5 +1,10 @@
 # ChatAtlas changelog
 
+## 1.0.0-rc.2 · Private candidate
+
+- Detect the Umbrel 2 host gateway without a fixed bridge IP or proxy container.
+- Test the private dashboard icon, offline restore and in-place update on Umbrel Home.
+
 ## 1.0.0-rc.1 · Private candidate
 
 - Guided first import in German and English, optional walkthrough for repeat imports.

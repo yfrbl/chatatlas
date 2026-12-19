@@ -56,6 +56,18 @@ class ServerTest(unittest.TestCase):
                 self.upload()
                 self.assertEqual(self.wait()["result"]["count"], 1)
 
+    def test_umbrel_bridge(self):
+        default = "eth0 00000000 0100150A 0003 0 0 0 00000000"
+        subnet = "eth0 0000150A 00000000 0001 0 0 0 0000FFFF"
+        self.assertEqual(server.umbrel_gateway(subnet + "\n" + default), "10.21.0.1")
+        for routes in (
+            subnet,
+            default.replace("0003", "0001"),
+            default + "\n" + default.replace("0100150A", "0200150A"),
+        ):
+            with self.assertRaises(RuntimeError):
+                server.umbrel_gateway(routes)
+
     def test_proxy_boundary(self):
         client = create_app(self.root, server=True, proxy="proxy").test_client()
         self.assertEqual(client.get("/healthz").json, {"status": "ok"})

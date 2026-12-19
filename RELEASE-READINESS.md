@@ -1,4 +1,4 @@
-# ChatAtlas 1.0.0-rc.1 · Private release review
+# ChatAtlas 1.0.0-rc.2 · Private release review
 
 **HOLD. No release, registry push, store submission or public repository change.**
 The desktop CLI remains local. The server is a separate single-archive deployment.
@@ -8,13 +8,13 @@ This is a candidate for evaluation, not a production release.
 
 | Check | Result |
 | --- | --- |
-| Python | 59 unit and integration tests passed on macOS, Python 3.14 |
+| Python | 60 unit and integration tests passed on macOS, Python 3.14 |
 | Linux ARM64 | Native Docker, 3,000 synthetic chats, repeated import, unchanged Git HEAD, recreation and recovery into a second volume passed |
 | Linux AMD64 | Same tests under Docker emulation on ARM64 passed |
 | Recovery | Git fsck, media digest, SQLite integrity and chat IDs verified after restore |
 | Browser | Echo mark and SVG favicon verified on six views in light or dark mode. Synthetic English server import resumed progress after reload and completed in Chrome |
 | Proxy | Isolated Docker network, a simulated proxy peer received HTTP 200 and another peer HTTP 403. Unit checks cover mismatched origins and spoofed forwarding headers. |
-| Packaging | Compose configuration checked with a local placeholder for Umbrel's injected service. No live Umbrel installation. |
+| Packaging | Compose configuration checked with a local placeholder for Umbrel's injected service. Private Umbrel Home test on 2.0.1 passed RC1 to RC2 update, Echo dashboard rendering, authentication, direct peer rejection and chat persistence. An offline RC1 archive was restored separately and rendered correctly. No media or large imports in this device test. |
 | Privacy | Scanned reachable Git blobs, author records, candidate sources and store assets for email addresses, local identifiers, paths, credentials and URL tokens. Local OCR sampled 56 frames across 34 raster assets. No unexpected matches in the defined checks. This cannot prove absence of all private content. |
 
 The large-count test uses short fictional chats and a small attachment. It does
@@ -25,7 +25,7 @@ this candidate may not resolve until the project is public.
 
 ## Container security review
 
-Local OCI index `sha256:79d567b036f8bec989a2b0b1991c89339045fc99187cca52c0647a00f0284908`.
+Local OCI index `sha256:8fe5106efea8ceab3a6d91745efd229d067cedac7f3d6c1510d2e885d18a28d2`.
 This identifies the tested local build. Registry publication remains on hold.
 
 Trivy 0.77.0 (database updated 2026-12-19 13:11 UTC) scanned OS and Python
@@ -61,7 +61,7 @@ Keep the CycloneDX inventories and Trivy JSON reports private.
    Preserve the earlier MIT text with copies to which it applies. Update
    the draft status in documentation, UI and metadata only after approval.
 2. Run the separate [Umbrel device checklist](packaging/umbrel/README.md).
-   Confirm proxy naming, client Host and scheme, signed-out access, storage
+   Retest final registry packaging, HTTPS, signed-out access, storage
    ownership, device restart, large upload, backup, update and rollback.
    Confirm the proposed port is available. Single shared archive access
    must be acceptable for all permitted users. Never disable login.
@@ -82,9 +82,9 @@ Keep the CycloneDX inventories and Trivy JSON reports private.
 
 Use a clean checkout. Run `uv sync --locked --extra server`, the test suite,
 `uv build`, and `sh packaging/umbrel/verify-compose.sh`. With a multi-platform
-builder, use `docker buildx build --pull --no-cache --platform linux/arm64,linux/amd64 --load -t chatatlas:1.0.0-rc.1 .`.
+builder, use `docker buildx build --pull --no-cache --platform linux/arm64,linux/amd64 --load -t chatatlas:1.0.0-rc.2 .`.
 Follow the two [smoke tests](packaging/umbrel/README.md) with synthetic data.
-For each architecture export the image using `docker image save --platform linux/ARCH -o image.tar chatatlas:1.0.0-rc.1` outside the checkout.
+For each architecture export the image using `docker image save --platform linux/ARCH -o image.tar chatatlas:1.0.0-rc.2` outside the checkout.
 Run Trivy offline against the tar with an updated database, producing
 CycloneDX and JSON reports. Keep private reports out of the release repository.
 The [store gallery](packaging/umbrel/assets/) contains only fictional examples.

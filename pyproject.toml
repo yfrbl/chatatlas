@@ -1,6 +1,6 @@
 [project]
 name = "chatatlas"
-version = "1.0.0rc1"
+version = "1.0.0rc2"
 description = "ChatAtlas brings ChatGPT conversations and Codex sessions together in a searchable local archive with Markdown and Git history."
 readme = "README.md"
 license = "LicenseRef-ChatAtlas-Community-1.0"

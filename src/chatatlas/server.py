@@ -5,6 +5,7 @@ import fcntl
 import os
 import shutil
 import socket
+import sys
 import tempfile
 import zipfile
 from pathlib import Path, PurePosixPath
@@ -58,6 +59,23 @@ def check_export(paths, base):
         else:
             add(path.name, path.stat().st_size)
     space(base, total * 3)
+
+
+def umbrel_gateway(routes):
+    """Umbrel 2 runs its app gateway on the host of the shared Docker bridge."""
+    candidates = set()
+    for line in routes.splitlines():
+        fields = line.split()
+        if len(fields) < 8 or fields[1] != "00000000" or fields[7] != "00000000":
+            continue
+        if int(fields[3], 16) & 3 != 3:
+            continue
+        address = int(fields[2], 16)
+        if address:
+            candidates.add(socket.inet_ntoa(address.to_bytes(4, sys.byteorder)))
+    if len(candidates) != 1:
+        raise RuntimeError("Expected one Umbrel bridge gateway")
+    return candidates.pop()
 
 
 def trusted_peer(peer, proxy):
@@ -136,6 +154,9 @@ def application():
     scratch.mkdir(mode=0o700)
     tempfile.tempdir = str(scratch)
     inbox = Path("/imports") if os.getenv("CHATATLAS_INBOX") == "1" else None
-    app = create_app(root, server=True, proxy=os.getenv("CHATATLAS_PROXY"), inbox=inbox)
+    proxy = os.getenv("CHATATLAS_PROXY")
+    if proxy == "umbrel-gateway":
+        proxy = umbrel_gateway(Path("/proc/net/route").read_text())
+    app = create_app(root, server=True, proxy=proxy, inbox=inbox)
     app.extensions["archive_lock"] = lock
     return app
