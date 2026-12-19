@@ -1,0 +1,25 @@
+manifestVersion: 1.1
+id: chatatlas
+category: productivity
+name: ChatAtlas
+version: "1.0.0-rc.1"
+tagline: Search and preserve your ChatGPT history
+description: >-
+  Import ChatGPT exports into a private, searchable archive on your Umbrel.
+  Revisit earlier versions of conversations, browse media and Codex sessions,
+  and compare backups without an API key. The first-run guide walks you through
+  getting your export and uploading it. Everyone with access shares one archive
+  and can read, import or delete data. Keep Umbrel login enabled.
+releaseNotes: ""
+developer: Yannic Fraebel
+website: https://github.com/yfrbl/chatatlas
+dependencies: []
+repo: https://github.com/yfrbl/chatatlas
+support: https://github.com/yfrbl/chatatlas/issues
+port: 33877
+gallery: []
+path: ""
+defaultUsername: ""
+defaultPassword: ""
+submitter: Yannic Fraebel
+submission: ""

@@ -1,0 +1,6 @@
+ChatAtlas
+Copyright (c) 2026 Yannic Fraebel
+Created by Yannic Fraebel — https://github.com/yfrbl/chatatlas
+
+Bundled htmx is distributed under the Zero-Clause BSD license.
+See src/chatatlas/static/htmx.LICENSE. Dependencies remain under their own licenses.

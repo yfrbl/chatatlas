@@ -47,6 +47,17 @@ def git(root, *args):
     return subprocess.check_output(["git", "-C", root, *args], text=True).strip()
 
 
+def folder_files(path):
+    for p in path.rglob("*"):
+        if (
+            not p.is_symlink()
+            and p.is_file()
+            and p.name != ".DS_Store"
+            and "__MACOSX" not in p.relative_to(path).parts
+        ):
+            yield p
+
+
 @contextlib.contextmanager
 def source(paths):
     with contextlib.ExitStack() as stack:
@@ -54,12 +65,7 @@ def source(paths):
         for path in paths:
             if path.is_dir():
                 entries.extend(
-                    (p.relative_to(path).as_posix(), p.open)
-                    for p in path.rglob("*")
-                    if not p.is_symlink()
-                    and p.is_file()
-                    and p.name != ".DS_Store"
-                    and "__MACOSX" not in p.relative_to(path).parts
+                    (p.relative_to(path).as_posix(), p.open) for p in folder_files(path)
                 )
             elif path.suffix.lower() == ".json":
                 entries.append((path.name, path.open))

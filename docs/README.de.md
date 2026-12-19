@@ -1,8 +1,25 @@
+<div align="center">
+
+<img src="images/chatatlas.svg" width="72" height="72" alt="">
+
 # ChatAtlas
 
-**Dein lokales Archiv für ChatGPT und Codex.** Durchsuche mehrere Exporte, öffne frühere Antworten und sichere deine Chats als Markdown mit Git-Verlauf.
+**The backup solution for ChatGPT**
 
 [English](../README.md) · [Datenschutz](../SECURITY.md) · [Mitwirken](../CONTRIBUTING.md)
+
+</div>
+
+## Warum ChatAtlas?
+
+Wie bist du damals zu dieser Entscheidung gekommen? Oft steckt die Begründung in einem alten Chat. Mit ChatAtlas kannst du sie auch dann nachlesen, wenn du dich bei ChatGPT nicht mehr anmelden kannst.
+
+- **Du bestimmst, wo deine Kopie liegt.** Du importierst deine Exporte lokal und brauchst dafür keinen weiteren Cloud-Dienst.
+- **Ein Stichwort reicht für die Suche.** Durchsuche mehrere Exporte auf einmal, auch wenn du den Chat-Titel oder das Datum vergessen hast.
+- **Frühere Antworten bleiben greifbar.** Hat sich ein Chat geändert, kannst du die ältere Fassung öffnen. Fehlt er im nächsten Export, bleibt die gespeicherte Kopie erhalten.
+- **Du kannst dein Wissen mitnehmen.** Öffne die Markdown-Dateien in deinem Lieblingseditor und verwende Lösungswege oder Code in anderen Projekten weiter.
+
+ChatAtlas übernimmt nur die Inhalte deiner Importe. Exportiere regelmäßig, solange du Zugriff hast, und sichere dein Archiv separat.
 
 ![Lokale Demo mit fiktivem Chat über Astrofotografie](images/archive-light.png)
 
@@ -26,20 +43,42 @@ Unter **Übersicht** findest du die Aktivität nach Startdatum in UTC, Projekte,
 
 Am rechten Rand der Seitenleiste lässt sich die Breite mit der Maus oder mit den Pfeiltasten ändern. Doppelklick oder Pos1 stellt die Standardbreite wieder her.
 
+## Docker und Umbrel
+
+**1.0.0-rc.1 · Privater Release Candidate.** Starte im Projektordner
+`docker compose up --build -d` und öffne [ChatAtlas](http://127.0.0.1:8080/).
+Die lokale Docker-Variante ist für einen vertrauenswürdigen Rechner gedacht.
+Sie hat keine Anmeldung. Auf dem Server teilen alle Berechtigten ein Archiv.
+[Serverbetrieb und Wiederherstellung](server.de.md) · [Umbrel-Paketentwurf](../packaging/umbrel/README.md)
+
+Entwickelt von **Yannic Fraebel**. Der [Lizenzentwurf](../LICENSE) sieht
+private und betriebsinterne Nutzung vor. Die rechtliche Freigabe und
+Einreichung bei Umbrel stehen noch aus.
+
 ## Import im Browser
 
-`chatatlas serve` funktioniert auch ohne vorhandenes Archiv. Öffne den
-ausgegebenen Link. Unter macOS für einen entpackten Export **Ordner auswählen**
-anklicken und die Auswahl im Systemdialog bestätigen. Erst **Import starten**
-liest den Ordner direkt vom Dateisystem. Der Browser erhält nur den Ordnernamen
-und einen temporären Schlüssel. Wähle ausschließlich den Exportordner, da seine
-Unterordner ebenfalls eingelesen werden.
+| Erstes Backup | Prüfung vor dem Import |
+| --- | --- |
+| ![Einstieg mit oder ohne vorhandenes Backup](images/welcome-de.png) | ![Zwei ZIP-Teile mit geprüfter Nummerierung](images/select-de.png) |
 
-Für ZIPs **Dateien auswählen** nutzen und alle Teile gemeinsam auswählen.
-Drag & Drop bleibt für Dateien und Ordner verfügbar. Dabei überträgt der
-Browser die Auswahl an den lokalen Server zur temporären Zwischenspeicherung.
-Für Folgeimporte in der
-Seitenleiste **Backup importieren** wählen.
+Öffne den von `chatatlas serve` ausgegebenen Link. Beim ersten Import zeigt
+ChatAtlas, wie du deinen ChatGPT-Export anforderst. Mit **Ich habe bereits ein Backup**
+gelangst du direkt zur Auswahl. Bei Folgeimporten öffnet **Backup importieren**
+die Schnellauswahl. Über **Anleitung** kannst du den Assistenten erneut aufrufen.
+
+Wähle alle ZIP-Teile eines Exports gemeinsam aus oder ziehe sie ins Fenster.
+Für entpackte Exporte unter macOS liest **Ordner auswählen** direkt vom
+Dateisystem. Wähle ausschließlich den Exportordner, da auch seine Unterordner
+einbezogen werden. Einzelne Chat-JSON-Dateien enthalten keine Mediendateien.
+
+Vor dem Import prüft ChatAtlas lokal Dateinamen, Größen und erkennbare Lücken
+in der Nummerierung. Der native Ordnerdialog liefert dafür eine Zusammenfassung
+und einen temporären Schlüssel. Bei normalen ZIPs liest der Browser das
+Inhaltsverzeichnis. Bei ZIP64 und großen Verzeichnissen kann die Prüfung erst
+beim Import erfolgen. Eine lückenlose Nummerierung garantiert keine Vollständigkeit.
+
+Erst **Import starten** verarbeitet die Inhalte. Bei Drag & Drop und der
+Dateiauswahl überträgt der Browser die Dateien dafür an den lokalen Server.
 Die Anzeige zählt eingelesene Dateien und gefundene Chats. Anschließend werden
 geänderte und neue Chats für die Suche aufbereitet.
 Die Zeitprognose bezieht sich jeweils auf den laufenden Schritt. Für Schritte

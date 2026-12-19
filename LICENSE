@@ -1,21 +1,43 @@
-MIT License
-
+ChatAtlas Community License 1.0 — DRAFT FOR REVIEW
 Copyright (c) 2026 Yannic Fraebel
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+Proposed terms for future releases. This draft is not an offer of a license
+and must be approved by the rights holder before public distribution.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+1. Permission. Subject to these terms, the rights holder grants a worldwide,
+non-exclusive, royalty-free right to inspect, run, copy and modify ChatAtlas
+for personal, educational, noncommercial and internal business use. Internal
+business use includes operating an instance for your own workforce. You may
+redistribute unmodified or modified copies without charge for noncommercial
+purposes under these same terms.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+2. Restrictions. Prior written permission from the rights holder is required
+to resell copies, offer hosting or a managed service to third parties, white
+label the software, or incorporate or bundle it in a commercially supplied
+product or service. No trademark license or endorsement is granted.
+
+3. Credit. Keep this license, the copyright notice, NOTICE and applicable
+third-party acknowledgments with all copies. In modified distributions,
+identify your modifications and their date, and retain a reasonably accessible
+About screen crediting the original author Yannic Fraebel and linking to
+https://github.com/yfrbl/chatatlas. Do not imply endorsement of a fork.
+
+4. Umbrel exception. The operator of the official Umbrel App Store may
+package, test, list, host installation artifacts for, distribute and update
+official unmodified ChatAtlas releases through that store, including on
+commercially sold Umbrel devices, without a separate charge for ChatAtlas.
+This includes packaging adaptations needed for installation. This does not
+authorize operating a hosted ChatAtlas service or waiving end-user terms.
+
+5. Scope. These terms only cover rights controlled by the licensor. Third-party
+components retain their licenses. Users retain their rights in their own data.
+Earlier grants and rights under mandatory law are unaffected.
+
+6. Termination. Permissions end for a material breach not cured within 30 days
+after written notice. Provisions concerning third-party rights, warranties
+and liability survive termination.
+
+7. Disclaimer. To the extent permitted by applicable law the software is
+provided as is, without warranties of any kind. The rights holder disclaims
+liability for losses arising from use or inability to use the software,
+except to the extent liability cannot lawfully be excluded or limited.

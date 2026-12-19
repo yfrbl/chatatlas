@@ -1,22 +1,102 @@
 {% extends "base.html" %}
 {% block title %}{{ tr("import_backup") }} · ChatAtlas{% endblock %}
 {% block body %}
-<header><b>◈ &nbsp; {{ tr("chat_archive") }}</b>{% include "language.html" %}<span style="margin-left:14px">{% if count %}<a href="./">← {{ tr("open_archive") }}</a>{% else %}{{ tr("local_archive") }}{% endif %}</span></header>
-<main><strong>ChatAtlas</strong><h1>{{ tr("import_a_chatgpt_backup") }}</h1>
-<p>{{ tr("use_select_folder_for_an_extracted_export_for_multipar") }}</p>
-<section id="drop">
-<svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3m-5 5 5-5 5 5M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"/></svg>
-<div aria-live="polite"><strong id="titleText">{{ tr("drop_your_backup_here") }}</strong>
-<small id="detail">{{ tr("extracted_folder_zip_files_or_conversations_json") }}</small></div>
-<progress hidden aria-label="{{ tr("transfer") }}"></progress>
-<small id="timing"></small><div><small id="sync"></small></div>
-<div id="error" role="alert"></div>
-<input type="file" accept=".zip,.json" multiple hidden>
-<input id="directory" type="file" webkitdirectory multiple hidden>
-<button id="folder" data-native="{{ native }}">{{ tr("select_folder") }}</button>
-<button id="pick" class="secondary">{{ tr("select_files") }}</button>
-<button id="start" hidden>{{ tr("start_import") }}</button>
-<div id="diff"></div><a class="action" href="./" hidden>{{ tr("open_archive") }} →</a>
-</section>
-<footer><small>{{ tr("archive_location") }}<br>{{ root }}</small></footer></main>
+<aside class="import-side">
+  <header><div class="brand">{{ icon("atlas") }} ChatAtlas</div></header>
+  <div class="scroll">
+    <div class="row active">{{ icon('upload') }}{{ tr('import_backup') }}</div>
+    {% if initialized %}
+    <nav id="shortcuts" {% if guide %}hidden{% endif %}>
+      <a class="row" href="?overview=1">{{ icon('stats') }}{{ tr('overview') }}</a>
+      <a class="row" href="./">{{ icon('chat') }}Chats</a>
+      <a class="row" href="?history=1">{{ icon('clock') }}{{ tr('backup_history') }}</a>
+      <a class="row" href="?report=1">{{ icon('archive') }}{{ tr('import_report') }}</a>
+    </nav>
+    {% endif %}
+    <ol id="steps" aria-label="{{ tr('wizard_steps') }}" {% if not guide %}hidden{% endif %}>
+      {% for n in range(1,6) %}<li><span>{{ n }}</span>{{ tr('wizard_step' ~ n) }}</li>{% endfor %}
+    </ol>
+  </div>
+  <footer>
+    <i>{{ icon('archive') }}</i><div>{{ tr('local_archive') }}</div>
+    {% include "language.html" %}
+  </footer>
+</aside>
+<main data-server="{{ 'yes' if server else 'no' }}" data-running="{{ 'yes' if running else 'no' }}" data-guided="{{ 'yes' if guide else 'no' }}">
+  <header>
+    <div class="heading">{{ tr('import_backup') }}</div>
+    {% if initialized %}<a class="pill" href="./" id="archive">{{ tr("open_archive") }}</a>{% endif %}
+  </header>
+  <section id="welcome" {% if not guide %}hidden{% endif %}>
+    <h1 tabindex="-1">{{ tr('wizard_welcome') }}</h1>
+    <p>{{ tr('server_intro' if server else 'wizard_intro') }}</p>
+    <ul class="benefits">
+      {% for glyph, key in [('archive','privacy'),('search','find'),('clock','versions')] %}
+      <li>{{ icon(glyph) }}<div><b>{{ tr('server_store' if server and key=='privacy' else 'wizard_' ~ key) }}</b><small>{{ tr('server_privacy' if server and key=='privacy' else 'wizard_' ~ key ~ '_text') }}</small></div></li>
+      {% endfor %}
+    </ul>
+    <div class="tools actions">
+      <button id="request">{{ tr('wizard_request') }} →</button>
+      <button id="already" class="secondary">{{ tr('wizard_already') }}</button>
+    </div>
+  </section>
+  <section id="export" hidden>
+    <h1 tabindex="-1">{{ tr('wizard_get') }}</h1>
+    <ol class="instructions">
+      {% for n in range(1,6) %}<li>{{ tr('wizard_instruction' ~ n) }}</li>{% endfor %}
+    </ol>
+    <p class="links">
+      <a target="_blank" rel="noopener noreferrer" href="https://help.openai.com/en/articles/7260999-exporting-your-chatgpt-history-and-data">{{ tr('wizard_help') }} ↗</a>
+      <a target="_blank" rel="noopener noreferrer" href="https://privacy.openai.com/">Privacy Portal ↗</a>
+    </p>
+    <div class="tools actions">
+      <button id="return" class="secondary">← {{ tr('wizard_back') }}</button>
+      <button id="ready">{{ tr('wizard_ready') }} →</button>
+    </div>
+  </section>
+  <section id="selection" {% if guide %}hidden{% endif %}>
+    <h1 tabindex="-1">{{ tr('import_a_chatgpt_backup') }}</h1>
+    <p>{{ tr('wizard_part_hint') }}</p>
+    {% if server %}<p>{{ tr('server_privacy') }}<br>{{ tr('server_free') }} · {{ available }} GiB</p>{% endif %}
+    <div id="drop">
+      {{ icon('upload') }}
+      <div aria-live="polite">
+        <strong id="titleText">{{ tr("drop_your_backup_here") }}</strong>
+        <small id="detail">{{ tr("extracted_folder_zip_files_or_conversations_json") }}</small>
+        <div id="checks"></div>
+      </div>
+      <div id="error" role="alert"></div>
+      <input type="file" accept=".zip,.json" multiple hidden>
+      <input id="directory" type="file" webkitdirectory multiple hidden>
+      <div class="tools actions">
+        <button id="folder" data-native="{{ 'server' if inbox else native }}">{{ tr("server_inbox" if inbox else "select_folder") }}</button>
+        <button id="pick" class="secondary">{{ tr("select_files") }}</button>
+        <button id="change" class="secondary" hidden>{{ tr('wizard_change') }}</button>
+        <button id="start" hidden>{{ tr("start_import") }} →</button>
+      </div>
+    </div>
+    <button id="back" class="plain" {% if not guide %}hidden{% endif %}>← {{ tr('wizard_back') }}</button>
+    <button id="guide" class="plain" {% if guide %}hidden{% endif %}>{{ tr('wizard_guide') }}</button>
+  </section>
+  <section id="working" hidden>
+    <h1 tabindex="-1">{{ tr('wizard_working') }}</h1>
+    <ol id="phases"></ol>
+    <div role="status"><strong id="phase"></strong><small id="counts"></small></div>
+    <progress aria-label="{{ tr('transfer') }}"></progress>
+    <small id="timing"></small>
+  </section>
+  <section id="done" hidden>
+    <h1 tabindex="-1">{{ tr('wizard_done') }}</h1>
+    <dl class="numbers">{% for field, label in [('count','wizard_chat_label'),('projects','projects'),('files','files'),('duration','wizard_duration')] %}
+      <div><dt>{{ tr(label) }}</dt><dd id="{{ field }}"></dd></div>{% endfor %}
+    </dl>
+    <p id="diff"></p><small id="sync"></small><small id="missing"></small>
+    <p>{{ tr('wizard_next') }}</p>
+    <div class="tools actions">
+      <a class="action" href="./">{{ tr('open_archive') }} →</a>
+      <a class="secondary" href="?report=1">{{ tr('import_report') }}</a>
+    </div>
+  </section>
+  <div class="location">{{ icon('folder') }}<small>{{ tr("archive_location") }}<br>{{ root }}</small></div>
+</main>
 {% endblock %}

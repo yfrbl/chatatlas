@@ -1,19 +1,23 @@
-"""Loopback-only Flask viewer. Each server owns one isolated archive."""
+"""Desktop and container viewer. Each process owns one isolated archive."""
 
 import json
 import re
 import secrets
 import sqlite3
 import subprocess
+import tempfile
 import threading
+import time
 import zipfile
+from pathlib import Path
 
 from flask import Flask, abort, g, request, send_file
 from werkzeug.serving import WSGIRequestHandler, make_server
 
+from . import server as runtime
 from .archive import convert, load
 from .deletion import remove
-from .importer import Progress, choose_folder, receive, screen
+from .importer import Progress, choose_folder, folder_preview, receive, screen, unpack
 from .language import language, preferred, tr
 from .media import MIMES
 from .ui import page
@@ -25,7 +29,9 @@ class PrivateHandler(WSGIRequestHandler):
         pass
 
 
-def create_app(root, *, demo=False, default_language=None):
+def create_app(
+    root, *, demo=False, default_language=None, server=False, proxy=None, inbox=None
+):
     root = root.resolve()
     app = Flask(__name__, static_folder=None)
     app.url_map.merge_slashes = False
@@ -34,16 +40,87 @@ def create_app(root, *, demo=False, default_language=None):
     lock = threading.Lock()
     progress = Progress()
     selected = None
-    prefix = "/" + secrets.token_urlsafe(24) + "/"
+    prefix = "/" if server else "/" + secrets.token_urlsafe(24) + "/"
 
     app.config["ARCHIVE_PREFIX"] = prefix
 
+    job = {}
+
+    def import_result():
+        return {
+            "count": len(m["chats"]),
+            "projects": len(m["projects"]),
+            "files": progress.state["files"],
+            "projectSync": progress.state["projectSync"],
+            "summary": progress.state["summary"],
+            "missing": sum(len(c["missing"]) for c in m["chats"].values()),
+        }
+
+    def process(paths, temp, locale, started):
+        nonlocal m
+        language.set(locale)
+        try:
+            runtime.check_export(paths, root.parent)
+            with runtime.transaction(root) as pending:
+                convert(pending, paths, False, progress.report)
+                updated = load(pending)
+            m = updated
+            job.update(result=import_result(), duration=time.monotonic() - started)
+        except zipfile.BadZipFile:
+            job.update(error=tr("the_zip_file_is_damaged_or_incomplete"))
+        except Exception as exc:
+            allowed = [
+                tr(k)
+                for k in (
+                    "server_space",
+                    "server_limits",
+                    "no_chats_found_in_conversations_json_or_conversations",
+                )
+            ]
+            job.update(error=str(exc) if str(exc) in allowed else tr("server_failure"))
+        finally:
+            try:
+                temp.cleanup()
+            finally:
+                job.update(running=False)
+                lock.release()
+
+    if server:
+
+        @app.get("/healthz")
+        def health():
+            return {"status": "ok"}
+
     @app.before_request
     def guard():
-        if request.headers.get("Host") != app.config[
-            "ARCHIVE_HOST"
-        ] or not request.path.startswith(prefix):
-            abort(404)
+        if server:
+            if request.endpoint == "health":
+                return None
+            if proxy:
+                if not runtime.trusted_peer(request.remote_addr, proxy):
+                    abort(403)
+                # The socket peer must match the configured Umbrel app proxy.
+                # Never accept forwarded identity or a forwarded Host.
+                scheme = (
+                    request.headers.get("X-Forwarded-Proto", request.scheme)
+                    .split(",")[-1]
+                    .strip()
+                )
+                if scheme not in ("http", "https"):
+                    abort(403)
+            else:
+                scheme = request.scheme
+                if not re.fullmatch(
+                    r"(?:localhost|127\.0\.0\.1)(?::[0-9]+)?", request.host
+                ):
+                    abort(403)
+            g.origin = scheme + "://" + request.host
+        else:
+            if request.headers.get("Host") != app.config[
+                "ARCHIVE_HOST"
+            ] or not request.path.startswith(prefix):
+                abort(404)
+            g.origin = "http://" + app.config["ARCHIVE_HOST"]
         g.locale_token = language.set(preferred(request.headers, default_language))
 
     @app.teardown_request
@@ -71,7 +148,6 @@ def create_app(root, *, demo=False, default_language=None):
     @app.post(prefix + "import")
     def modify():
         nonlocal m, progress, selected
-        host = app.config["ARCHIVE_HOST"]
         if demo:
             abort(403)
         choose = (
@@ -90,11 +166,12 @@ def create_app(root, *, demo=False, default_language=None):
         )
         if (
             not (choose or importing or deleting)
-            or request.headers.get("Origin") != "http://" + host
+            or request.headers.get("Origin") != g.origin
         ):
             return abort(403)
         if not lock.acquire(False):
             return abort(409)
+        handed_off = False
         try:
             if deleting:
                 length = int(request.headers.get("Content-Length", 0))
@@ -105,17 +182,29 @@ def create_app(root, *, demo=False, default_language=None):
                     payload.get("id"), str
                 ):
                     raise ValueError(tr("invalid_request"))
-                m = remove(root, payload.get("kind"), payload["id"])
+                if server:
+                    with runtime.transaction(root) as pending:
+                        updated = remove(pending, payload.get("kind"), payload["id"])
+                    m = updated
+                    job.clear()
+                else:
+                    m = remove(root, payload.get("kind"), payload["id"])
                 progress = Progress()
                 result = {"deleted": True}
             elif choose:
-                folder = choose_folder()
+                if server and not inbox:
+                    abort(403)
+                folder = inbox if server else choose_folder()
+                if server and (not folder.is_dir() or folder.resolve() != folder):
+                    raise ValueError(tr("server_failure"))
                 result = {}
                 if folder:
+                    preview = folder_preview(folder, root)
                     selected = (secrets.token_urlsafe(24), folder)
-                    result = {"token": selected[0], "name": folder.name}
+                    result = {"token": selected[0], "name": folder.name, **preview}
             else:
                 progress = Progress()
+                paths = None
                 if token:
                     if not selected or token != selected[0]:
                         raise ValueError(tr("select_the_folder_again"))
@@ -123,18 +212,40 @@ def create_app(root, *, demo=False, default_language=None):
                     if not folder.is_dir() or folder.resolve() != folder:
                         raise ValueError(tr("folder_unavailable_select_it_again"))
                     progress.report(tr("reading_folder"), 0, 0)
-                    convert(root, [folder], False, progress.report)
-                    m = load(root)
+                    paths = [folder]
+                    if not server:
+                        convert(root, paths, False, progress.report)
+                        m = load(root)
                     selected = None
-                else:
+                if server:
+                    started = time.monotonic()
+                    temp = tempfile.TemporaryDirectory()
+                    job.clear()
+                    job.update(running=True)
+                    try:
+                        if paths is None:
+                            paths = unpack(
+                                Path(temp.name),
+                                request.headers,
+                                request.stream,
+                                progress.report,
+                                server=True,
+                            )
+                        progress.report(tr("checking_export"), 0, 0)
+                        threading.Thread(
+                            target=process,
+                            args=(paths, temp, language.get(), started),
+                            daemon=True,
+                        ).start()
+                        handed_off = True
+                        return {"running": True}, 202
+                    finally:
+                        if not handed_off:
+                            job.update(running=False, error=tr("server_failure"))
+                            temp.cleanup()
+                elif not token:
                     m = receive(root, request.headers, request.stream, progress.report)
-                result = {
-                    "count": len(m["chats"]),
-                    "files": progress.state["files"],
-                    "projectSync": progress.state["projectSync"],
-                    "summary": progress.state["summary"],
-                    "missing": sum(len(c["missing"]) for c in m["chats"].values()),
-                }
+                result = import_result()
             status = 200
         except zipfile.BadZipFile:
             status, result = (
@@ -142,7 +253,14 @@ def create_app(root, *, demo=False, default_language=None):
                 {"error": tr("the_zip_file_is_damaged_or_incomplete")},
             )
         except (ValueError, OSError) as exc:
-            status, result = 400, {"error": str(exc)}
+            status, result = (
+                400,
+                {
+                    "error": tr("server_failure")
+                    if server and isinstance(exc, OSError)
+                    else str(exc)
+                },
+            )
         except (KeyError, AttributeError, TypeError):
             status, result = (
                 400,
@@ -154,19 +272,25 @@ def create_app(root, *, demo=False, default_language=None):
                 {"error": tr("import_failed_check_your_archive_and_git_status")},
             )
         finally:
-            lock.release()
+            if not handed_off:
+                lock.release()
 
         return result, status
 
     @app.get(prefix + "progress")
     def snapshot():
-        return progress.snapshot()
+        state = progress.snapshot()
+        if server:
+            state.pop("summary", None)
+            state.update(job)
+        return state
 
     @app.get(prefix + "<name>")
     def asset(name):
         if name not in {
             "archive.js",
             "import.js",
+            "preflight.js",
             "htmx.min.js",
             "archive.css",
             "import.css",
@@ -213,13 +337,28 @@ def create_app(root, *, demo=False, default_language=None):
 
     @app.get(prefix)
     def index():
+        if server and job.get("running"):
+            return screen(
+                root,
+                initialized="files" in m,
+                guide=True,
+                server=True,
+                inbox=bool(inbox),
+                running=True,
+            )
         with lock:
             args = {k: v for k, v in request.args.items() if v}
             if demo:
                 args.pop("import", None)
             try:
                 if "files" not in m or args.get("import"):
-                    return screen(root, len(m["chats"]))
+                    return screen(
+                        root,
+                        initialized="files" in m,
+                        guide=args.get("guide") == "1",
+                        server=server,
+                        inbox=bool(inbox),
+                    )
                 return page(root, m, args, demo=demo)
             except (IndexError, ValueError):
                 abort(400)

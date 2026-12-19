@@ -64,6 +64,8 @@ class WebTest(unittest.TestCase):
                     self.assertEqual(result["chats"], result["chatsTotal"])
                     self.assertEqual(result["files"], 3)
                     self.assertEqual(result["found"], 1)
+                    self.assertGreater(len(result["phases"]), 3)
+                    self.assertEqual(result["phase"], result["phases"][-1])
                 bad = b'[["../outside",0]]'
                 headers["X-Manifest-Length"] = str(len(bad))
                 with self.assertRaises(HTTPError) as err:
@@ -115,6 +117,7 @@ class WebTest(unittest.TestCase):
                 err.exception.close()
                 result = post("import", {"X-Folder-Token": selected["token"]})
                 self.assertEqual((result["files"], result["count"]), (1, 1))
+                self.assertIsInstance(result["projects"], int)
             finally:
                 server.terminate()
                 server.wait()

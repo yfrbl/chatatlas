@@ -1,0 +1,49 @@
+name: Private release rehearsal
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Type BUILD to verify a local-only candidate
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: inputs.confirm == 'BUILD'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-latest
+            arch: amd64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+        with:
+          python-version: "3.13"
+      - name: Test release and build wheel
+        run: |
+          uv sync --locked --extra server
+          uv run --locked --extra server python -m unittest discover
+          uv build
+          sha256sum dist/* > SHA256SUMS
+      - name: Verify native runtime
+        run: |
+          docker compose config --quiet
+          docker build -t chatatlas:check .
+          python3 scripts/smoke-server.py chatatlas:check ${{ matrix.arch }} 3000
+      - name: Scan the local image and produce its CycloneDX inventory
+        run: |
+          docker save chatatlas:check -o "$RUNNER_TEMP/rc.tar"
+          scanner=aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+          docker run --rm -v "$RUNNER_TEMP/rc.tar:/image.tar:ro" "$scanner" image --input /image.tar --format cyclonedx > sbom.cdx.json
+          docker run --rm -v "$RUNNER_TEMP/rc.tar:/image.tar:ro" "$scanner" image --input /image.tar --scanners vuln --severity HIGH,CRITICAL --exit-code 1
+          sha256sum sbom.cdx.json
+          cat SHA256SUMS

@@ -40,7 +40,7 @@ CI runs on macOS and Linux with Python 3.11 and 3.14. It also installs the wheel
 | `ui.py`, `formatting.py`, `media.py` | Conversation rendering, formatting and file previews |
 | `demo.py` | Fictional sample archive |
 
-Please read the [security policy](SECURITY.md) before reporting a vulnerability. Contributions are licensed under the [MIT License](LICENSE).
+Please read the [security policy](SECURITY.md) before reporting a vulnerability. The [proposed terms](LICENSE) are under review. Do not accept external contributions until inbound rights for both community and commercial licensing have been agreed in writing.
 
 ## Viewer architecture
 

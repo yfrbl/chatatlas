@@ -1,0 +1,17 @@
+**
+!Dockerfile
+!pyproject.toml
+!uv.lock
+!README.md
+!LICENSE
+!COMMERCIAL-LICENSE.md
+!NOTICE
+!src/
+!src/chatatlas/
+!src/chatatlas/*.py
+!src/chatatlas/static/
+!src/chatatlas/static/*
+!src/chatatlas/templates/
+!src/chatatlas/templates/*.html
+!src/chatatlas/translations/
+!src/chatatlas/translations/*.json

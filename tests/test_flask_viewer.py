@@ -31,6 +31,7 @@ class FlaskViewerTest(unittest.TestCase):
             "archive.js",
             "archive.css",
             "import.js",
+            "preflight.js",
             "import.css",
             "language.css",
             "progress",
@@ -65,6 +66,48 @@ class FlaskViewerTest(unittest.TestCase):
                     403,
                 )
         self.assertEqual(CATALOGS["de"].keys(), CATALOGS["en"].keys())
+
+    def test_wizard_only_before_first_import(self):
+        for lang, label in [
+            ("de", "Willkommen bei ChatAtlas"),
+            ("en", "Welcome to ChatAtlas"),
+        ]:
+            page = self.client.get(self.prefix, headers={"Accept-Language": lang}).text
+            self.assertIn(label, page)
+            self.assertIn('data-guided="yes"', page)
+        self.root.mkdir()
+        (self.root / "manifest.json").write_text('{"files":{},"chats":{}}')
+        app = create_app(self.root)
+        app.config["SERVER_NAME"] = "127.0.0.1"
+        url = app.config["ARCHIVE_PREFIX"] + "?import=1"
+        client = app.test_client()
+        self.assertIn('data-guided="no"', client.get(url).text)
+        self.assertIn('data-guided="yes"', client.get(url + "&guide=1").text)
+
+    def test_native_preview_is_metadata_only(self):
+        folder = self.root.parent / "export"
+        folder.mkdir()
+
+        def preview():
+            with patch("chatatlas.viewer.choose_folder", return_value=folder):
+                return self.client.post(
+                    self.prefix + "choose-folder",
+                    headers={**self.origin, "X-Choose-Folder": "1"},
+                )
+
+        self.assertEqual(preview().status_code, 400)
+        (folder / "conversations-01.json").touch()
+        self.assertEqual(preview().status_code, 400)
+        (folder / "conversations-01.json").write_bytes(b"not parsed")
+        (folder / "media.dat").write_bytes(b"123")
+        (folder / ".DS_Store").touch()
+        (folder / "link").symlink_to(folder / "media.dat")
+        result = preview().json
+        self.assertEqual(result["files"], 2)
+        self.assertEqual(result["size"], 13)
+        self.assertEqual(result["shards"], ["conversations-01.json"])
+        self.assertNotIn(str(folder), json.dumps(result))
+        self.assertFalse(self.root.exists())
 
     def test_legacy_archive_and_exclusions(self):
         src = self.root.parent / "input"

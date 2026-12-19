@@ -291,7 +291,17 @@ def settings(root, m):
         )
         if fields:
             rows += f"<h2>{h(path)}</h2><dl>{fields}</dl>"
-    return out + (rows or tr("p_no_model_preferences_in_this_export_p"))
+    from importlib.metadata import version
+
+    from .ui import icon
+
+    about = f"""<h2>{icon("atlas")} {tr("about_atlas")}</h2>
+    <div class="record"><strong>ChatAtlas {h(version("chatatlas"))}</strong>
+    <span>Created by Yannic Fraebel</span>
+    <a class="source" href="https://github.com/yfrbl/chatatlas" rel="noreferrer">GitHub ↗</a>
+    <a class="source" href="https://github.com/yfrbl/chatatlas/blob/main/LICENSE" rel="noreferrer">{tr("license_atlas")} ↗</a>
+    <a class="source" href="https://github.com/yfrbl" rel="noreferrer">{tr("commercial_atlas")} ↗</a></div>"""
+    return out + (rows or tr("p_no_model_preferences_in_this_export_p")) + about
 
 
 def history(root):

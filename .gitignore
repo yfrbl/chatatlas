@@ -35,3 +35,7 @@ objects/
 file-*
 file_*
 !src/chatatlas/translations/*.json
+
+# Local release material
+/release-private/
+*.oci.tar

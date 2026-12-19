@@ -1,6 +1,12 @@
 # ChatAtlas changelog
 
-## Unreleased
+## 1.0.0-rc.1 · Private candidate
+
+- Guided first import in German and English, optional walkthrough for repeat imports.
+- Server mode with proxy checks, disk preflight, background conversion, reloadable progress and recovery of interrupted swaps.
+- Local Docker and draft Umbrel packaging for Linux ARM64 and AMD64.
+- Author credits and proposed Community License for future releases.
+
 
 ### Fixed
 

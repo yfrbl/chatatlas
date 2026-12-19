@@ -1,16 +1,32 @@
 <div align="center">
 
+<img src="docs/images/chatatlas.svg" width="72" height="72" alt="">
+
 # ChatAtlas
 
-**A local archive for ChatGPT conversations and Codex sessions.**<br>
-Search across exports, revisit earlier answers, and keep your chats in Markdown with Git history.
+**The backup solution for ChatGPT**
 
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![macOS and Linux](https://img.shields.io/badge/macOS_%C2%B7_Linux-24292f)](#quick-start)
 [![Local Git history](https://img.shields.io/badge/Git-local_history-167764?logo=git&logoColor=white)](#revisit-an-earlier-answer)
-[![MIT license](https://img.shields.io/badge/License-MIT-167764)](LICENSE)
+[Community License · review draft](LICENSE)
 
 [Try the demo](#quick-start) · [Compare with the export](#what-changes-after-your-second-export) · [Import](#import-your-first-backup) · [Privacy](#privacy-and-recovery) · [Deutsch](docs/README.de.md)
+
+</div>
+
+## Why ChatAtlas?
+
+Why did you make that decision six months ago? The reasoning may be buried in an old chat. With ChatAtlas, you can revisit it even if you can no longer sign in to ChatGPT.
+
+- **Choose where your copy lives.** Import your exports locally without uploading them to another cloud service.
+- **Search across exports.** Find an answer by keyword even if you forgot the chat title or when you asked.
+- **Revisit earlier answers.** Open a previous version of a changed chat. If a conversation disappears from a later export, your saved copy stays available.
+- **Take your work with you.** Open the Markdown files in your favorite editor and reuse solutions or code in other projects.
+
+ChatAtlas only saves what you import. Export regularly while you have access and keep a separate backup of your archive.
+
+<div align="center">
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/archive-dark.png">
@@ -73,6 +89,19 @@ Search by a phrase from the answer, even if it never appeared in the title. Open
 - **Export explorer** — Inspect JSON as a tree, table or raw text. Look up field descriptions and review exported model preferences.
 - **Backup history** — See how much space deduplicated file objects occupied at each saved revision.
 
+## Docker and Umbrel
+
+**1.0.0-rc.1 · Private release candidate.** Run `docker compose up --build -d`
+from this checkout and open [localhost](http://127.0.0.1:8080/).
+The local Docker profile is for a trusted computer. It has no login.
+Server imports send the export to the host. Anyone with access shares the archive.
+See [backup and recovery](docs/server.md) and [Umbrel packaging](packaging/umbrel/README.md).
+The Umbrel submission has not been sent.
+
+Created by **Yannic Fraebel**. The proposed [Community License](LICENSE)
+covers personal and internal business use. See [commercial permissions](COMMERCIAL-LICENSE.md).
+The draft is pending approval.
+
 ## Import your first backup
 
 Install the CLI from your checkout and start the local viewer.
@@ -84,10 +113,15 @@ chatatlas serve
 
 The original `chatgpt-archive` command still works. Both commands use the same archive directory.
 
-1. **Open the printed URL.** The server listens on `127.0.0.1`. No API key or hosted account is required to read an export.
-2. **Choose the export.** Use **Select files** for ZIPs or drag them into the window. Select all parts of a multipart export together. For an extracted folder, use **Select folder**. On macOS, the native picker reads the folder directly.
-3. Click **Start import**. Follow the progress indicator, then open **Import report** to review additions, changes and missing entries.
-4. **Repeat with the same archive directory.** Unchanged chats can be reused. A later import keeps chats absent from that export unless you explicitly delete them.
+| Start with a new archive | Check a multipart export |
+| --- | --- |
+| ![First-run guide with a shortcut for existing backups](docs/images/welcome-en.png) | ![Selection of two ZIP parts with a numbering check](docs/images/select-en.png) |
+
+1. **Open the printed URL.** The server listens on `127.0.0.1`. The first import walks you through requesting a ChatGPT export. Choose **I already have a backup** to skip ahead.
+2. **Select the complete export.** Drag in all ZIP parts together or use **Select files**. For an extracted export on macOS, **Select folder** reads directly from disk. Standalone `conversations.json` files lack media attachments.
+3. **Review the selection.** ChatAtlas checks names, sizes and recognizable numbering gaps locally. For standard ZIPs it reads the central directory in your browser. ZIP64 and large directories may need to wait until import. A clean numbering check cannot guarantee a complete export.
+4. **Start import** to process the data. The estimate applies to the current phase. Review the counts and open **Import report** to investigate changes or missing references.
+5. **Use the same archive directory next time.** Subsequent imports open the file picker page directly. Choose **Guide** to revisit the walkthrough. Chats absent from a later export stay in your archive unless explicitly deleted.
 
 The default location is `~/Documents/ChatGPT-Archiv`. Use a separate directory per account. To change it, pass `--archive PATH` before the command each time. [Choosing an archive location](docs/usage.md#choose-a-location)
 
@@ -113,7 +147,7 @@ The importer also accepts an extracted directory, `conversations.json` or number
 
 ## How the viewer works
 
-Flask serves a single archive on the loopback interface. Jinja renders conversations and HTMX updates navigation and search suggestions. Scripts, styles and translations ship with the Python package. No CDN or Node.js runtime is required. Existing archives open in place.
+In desktop mode Flask serves a single archive on the loopback interface. Jinja renders conversations and HTMX updates navigation and search suggestions. Scripts, styles and translations ship with the Python package. No CDN or Node.js runtime is required. Existing archives open in place.
 
 See [viewer architecture](CONTRIBUTING.md#viewer-architecture) for implementation details.
 
@@ -148,6 +182,6 @@ Some generated images are listed in metadata without a corresponding file. Other
 
 ---
 
-[Usage and troubleshooting](docs/usage.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md) · [MIT License](LICENSE)
+[Usage and troubleshooting](docs/usage.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md) · [License draft](LICENSE)
 
 Created by **Yannic Fraebel**. Independent project, unaffiliated with OpenAI.

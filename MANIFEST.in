@@ -5,3 +5,8 @@ include docs/images/overview.png docs/images/codex.png
 include docs/images/search.gif docs/images/history.gif
 include tests/__init__.py
 global-exclude *.py[cod] *.sqlite* *.dat *.zip .DS_Store
+include NOTICE COMMERCIAL-LICENSE.md docs/server*.md
+include docs/images/welcome-*.png docs/images/select-*.png docs/images/chatatlas.svg
+include Dockerfile .dockerignore compose.yaml RELEASE-READINESS.md
+recursive-include packaging/umbrel *.md *.yml *.sh *.svg *.png .gitkeep
+include scripts/prepare-umbrel.py scripts/smoke-server.py

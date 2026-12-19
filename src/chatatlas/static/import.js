@@ -1,71 +1,154 @@
-const languageButton = document.querySelector(".language");
-
 const $ = (s) => document.querySelector(s);
 const drop = $("#drop"),
     input = $("input"),
     pick = $("#pick"),
-    start = $("#start");
+    start = $("#start"),
+    folder = $("#folder"),
+    directory = $("#directory"),
+    change = $("#change");
 const title = $("#titleText"),
     detail = $("#detail"),
+    error = $("#error"),
+    checks = $("#checks"),
     bar = $("progress"),
-    error = $("#error");
-const folder = $("#folder"),
-    directory = $("#directory"),
     timing = $("#timing");
-let items = [],
-    busy = false,
-    native = null;
-if (folder.dataset.native === "yes")
-    detail.textContent = tr(
-        "js_select_folder_reads_files_directly_from_your_mac_drag",
-    );
-function showFolder() {
-    title.textContent = native.name;
-    detail.textContent = tr("js_directly_from_your_mac_no_browser_upload");
-    start.hidden = false;
+const onServer = $("main").dataset.server === "yes";
+const pages = ["welcome", "export", "selection", "working", "done"];
+const initialTitle = title.textContent;
+const initialDetail =
+    folder.dataset.native === "yes"
+        ? tr("js_select_folder_reads_files_directly_from_your_mac_drag")
+        : detail.textContent;
+detail.textContent = initialDetail;
+let guided = $("main").dataset.guided === "yes",
+    previous = 1,
+    items = [],
+    native = null,
+    busy = false;
+function show(step, focus = true) {
+    pages.forEach((id, i) => {
+        $("#" + id).hidden = i + 1 !== step;
+    });
+    $("#steps").hidden = !guided;
+    if ($("#shortcuts")) $("#shortcuts").hidden = guided || step === 4;
+    $("#guide").hidden = guided;
+    $("#back").hidden = !guided;
+    document.querySelectorAll("#steps li").forEach((li, i) => {
+        li.classList.toggle("past", i + 1 < step);
+        if (i + 1 === step) li.setAttribute("aria-current", "step");
+        else li.removeAttribute("aria-current");
+    });
+    if ($("#archive")) $("#archive").hidden = step >= 4;
+    if (focus) $("#" + pages[step - 1] + " h1").focus();
 }
+show(guided ? 1 : 3, false);
+$("#guide").onclick = () => {
+    guided = true;
+    show(1);
+};
+$("#request").onclick = () => show(2);
+$("#return").onclick = () => show(1);
+$("#already").onclick = () => {
+    previous = 1;
+    show(3);
+};
+$("#ready").onclick = () => {
+    previous = 2;
+    show(3);
+};
+$("#back").onclick = () => show(previous);
 function disable(value) {
-    languageButton.disabled =
-        busy =
-        pick.disabled =
-        folder.disabled =
-        start.disabled =
-            value;
+    busy = value;
+    for (const el of document.querySelectorAll("button")) el.disabled = value;
 }
-function select(rows) {
+function reset() {
+    items = [];
     native = null;
-    items = rows.filter(
-        ({ path }) => !path || !/(^|\/)(\.DS_Store|__MACOSX)(\/|$)/.test(path),
-    );
-    error.textContent = timing.textContent = "";
-    const dirs = [
-        ...new Set(
-            items.filter((r) => r.path).map((r) => r.path.split("/")[0]),
+    title.textContent = initialTitle;
+    detail.textContent = initialDetail;
+    checks.textContent = error.textContent = "";
+    folder.hidden = pick.hidden = false;
+    start.hidden = change.hidden = true;
+}
+change.onclick = () => {
+    reset();
+    folder.focus();
+};
+function review({
+    files,
+    size,
+    shards,
+    partial = false,
+    zips = [],
+    formats = [tr("js_folder")],
+}) {
+    detail.textContent =
+        formats.join(" + ") +
+        " · " +
+        files +
+        countLabel(files, tr("js_file_2"), tr("js_files_2")) +
+        (size < 1048576 ? size : size / 1048576).toLocaleString(
+            document.documentElement.lang,
+            {
+                maximumFractionDigits: 2,
+            },
+        ) +
+        (size < 1048576 ? " B" : " MiB");
+    function line(text, warn = false) {
+        const el = document.createElement("div");
+        if (warn) el.className = "warning";
+        el.textContent = text;
+        checks.append(el);
+    }
+    checks.replaceChildren();
+    if (native)
+        line(
+            tr(
+                onServer
+                    ? "js_server_selected"
+                    : "js_directly_from_your_mac_no_browser_upload",
+            ),
+        );
+    if (shards.length) line(tr("js_shards") + " · " + shards.length);
+    const parts = [
+        checkParts(shards, /[-_](\d+)\.json$/i),
+        checkParts(
+            zips,
+            /(?:part[-_ ]?|[-_](?=\d{1,3}\.zip$))(\d+)(?:[-_ ]?of[-_ ]?(\d+))?\.zip$/i,
         ),
     ];
-    const names = items.filter((r) => !r.path).map((r) => r.file.name);
-    title.textContent =
-        [...dirs, ...names].join("\n") || tr("js_no_files_found");
-    const mb = items.reduce((sum, r) => sum + r.file.size, 0) / 1048576;
-    detail.textContent =
-        items.length +
-        countLabel(items.length, tr("js_file_2"), tr("js_files_2")) +
-        mb.toLocaleString(document.documentElement.lang, {
-            maximumFractionDigits: 2,
-        }) +
-        " MB";
-    start.hidden = !items.length;
-    if (
-        items.some(
-            (r) =>
-                !r.path &&
-                (!r.file.size || !/\.(zip|json)$/i.test(r.file.name)),
-        )
-    ) {
-        error.textContent = tr(
-            "js_select_a_zip_json_file_or_an_entire_export_folder",
-        );
-        start.hidden = true;
+    if (parts.includes("js_gaps")) line(tr("js_gaps"), true);
+    else if (parts.includes("js_numbering")) line(tr("js_numbering"));
+    else if (!partial) line(tr("js_unverified"));
+    if (partial) line(tr("js_partial"), true);
+    if (formats.includes("JSON")) line(tr("js_single"), true);
+    folder.hidden = pick.hidden = true;
+    start.hidden = change.hidden = false;
+}
+async function select(rows) {
+    reset();
+    disable(true);
+    try {
+        const clean = rows.filter(({ path }) => !ignored(path));
+        title.textContent = tr("js_inspect");
+        detail.textContent = "";
+        if (!clean.length) throw new Error(tr("js_no_files_found"));
+        const info = await inspectItems(clean);
+        items = clean;
+        title.textContent = [
+            ...new Set(
+                items.map(({ file, path }) =>
+                    path ? path.split("/")[0] : file.name,
+                ),
+            ),
+        ].join("\n");
+        review(info);
+    } catch (e) {
+        reset();
+        error.textContent =
+            e.name === "Error" ? e.message : tr("js_unreadable");
+    } finally {
+        disable(false);
     }
 }
 function choose(input) {
@@ -80,10 +163,14 @@ function choose(input) {
 }
 pick.onclick = () => input.click();
 folder.onclick = async () => {
-    if (folder.dataset.native !== "yes") return directory.click();
+    if (folder.dataset.native === "no") return directory.click();
     disable(true);
     error.textContent = "";
-    timing.textContent = tr("js_choose_a_folder_in_the_macos_picker");
+    detail.textContent = tr(
+        onServer
+            ? "js_server_select"
+            : "js_choose_a_folder_in_the_macos_picker",
+    );
     try {
         const response = await fetch("choose-folder", {
             method: "POST",
@@ -94,15 +181,16 @@ folder.onclick = async () => {
         const data = await response.json();
         if (!response.ok) throw new Error(data.error);
         if (data.token) {
-            items = [];
+            reset();
             native = data;
-            showFolder();
+            title.textContent = data.name;
+            review(data);
         }
     } catch (e) {
         error.textContent = e.message;
     } finally {
         disable(false);
-        timing.textContent = "";
+        if (!native) detail.textContent = initialDetail;
     }
 };
 input.onchange = () => choose(input);
@@ -126,7 +214,7 @@ async function walk(entry, rows, nested = false) {
 }
 window.ondragover = (e) => {
     e.preventDefault();
-    if (!busy) drop.classList.add("over");
+    if (!busy && !$("#selection").hidden) drop.classList.add("over");
 };
 window.ondragleave = (e) => {
     if (!e.relatedTarget) drop.classList.remove("over");
@@ -134,7 +222,11 @@ window.ondragleave = (e) => {
 window.ondrop = async (e) => {
     e.preventDefault();
     drop.classList.remove("over");
-    if (busy) return;
+    if (busy || !$("#done").hidden) return;
+    if ($("#selection").hidden) {
+        previous = $("#welcome").hidden ? 2 : 1;
+        show(3);
+    }
     const entries = Array.from(e.dataTransfer.items, (i) =>
         i.webkitGetAsEntry?.(),
     );
@@ -144,15 +236,16 @@ window.ondrop = async (e) => {
         );
         return;
     }
+    reset();
     disable(true);
     title.textContent = tr("js_scanning_folder");
     detail.textContent = error.textContent = "";
     try {
         const rows = [];
         for (const entry of entries) if (entry) await walk(entry, rows);
-        select(rows);
+        await select(rows);
     } catch {
-        select([]);
+        reset();
         error.textContent = tr(
             "js_could_not_read_the_folder_use_select_folder",
         );
@@ -178,13 +271,50 @@ function meter(done, total, seconds) {
             : tr("js_elapsed") + duration(seconds) + tr("js_in_this_step");
     timing.textContent = percent + eta;
 }
-start.onclick = () => {
-    if (busy || (!native && !items.length)) return;
+function complete(result, elapsed) {
+    bar.hidden = true;
+
+    for (const key of ["count", "projects", "files"])
+        $("#" + key).textContent = result[key].toLocaleString(
+            document.documentElement.lang,
+        );
+    $("#duration").textContent = duration(elapsed);
+    $("#sync").textContent = result.projectSync;
+    $("#missing").textContent =
+        result.missing +
+        countLabel(
+            result.missing,
+            tr("js_missing_file_reference"),
+            tr("js_missing_file_references"),
+        );
+    const counts = result.summary.chats;
+    $("#diff").textContent =
+        counts.new.length +
+        countLabel(counts.new.length, tr("js_new_chat"), tr("js_new_chats")) +
+        counts.changed.length +
+        tr("js_changed") +
+        counts.missing.length +
+        tr("js_absent_from_the_export").replace(/ · $/, "");
+    items = [];
+    native = null;
+    disable(false);
+    show(5);
+}
+function follow(resume = false) {
+    if (!resume && !native && !items.length) return;
+
+    if (busy) return;
     disable(true);
     error.textContent = "";
+    show(4);
+    $("#phases").replaceChildren();
+    timing.textContent = "";
+    const title = $("#phase"),
+        detail = $("#counts");
+    detail.textContent = tr("js_keep_this_tab_open");
     title.textContent = native
         ? tr("js_reading_folder")
-        : tr("js_transferring_files_locally");
+        : tr(onServer ? "js_server_transfer" : "js_transferring_files_locally");
     bar.hidden = false;
     bar.value = 0;
     const req = new XMLHttpRequest();
@@ -196,13 +326,33 @@ start.onclick = () => {
     else req.setRequestHeader("X-Manifest-Length", String(manifest.size));
     req.responseType = "json";
     let ended = false;
+    let failures = 0;
+    function failed(message) {
+        ended = true;
+        disable(false);
+        show(3);
+        error.textContent = message;
+    }
     async function poll() {
         try {
             const p = await (
                 await fetch("progress", { cache: "no-store" })
             ).json();
-            if (ended || !p.phase) return;
+            if (ended) return;
+            if (onServer && !p.running) {
+                if (!p.result) return failed(p.error || tr("js_server_lost"));
+                ended = true;
+                return complete(p.result, p.duration);
+            }
+            failures = 0;
+            if (!p.phase) return;
             title.textContent = p.phase;
+            const phases = $("#phases");
+            for (const phase of p.phases.slice(phases.childElementCount, -1)) {
+                const li = document.createElement("li");
+                li.textContent = phase;
+                phases.append(li);
+            }
             const chats = p.chatsTotal
                 ? p.chats + " / " + p.chatsTotal + tr("js_chats_processed")
                 : (p.found || 0) + tr("js_chats_found");
@@ -211,7 +361,7 @@ start.onclick = () => {
                 : tr("js_keep_this_tab_open");
             meter(p.done, p.total, p.seconds);
         } catch {
-            /* Retry while the import request is active. */
+            if (onServer && ++failures >= 5) failed(tr("js_server_lost"));
         } finally {
             if (!ended) setTimeout(poll, 500);
         }
@@ -220,23 +370,27 @@ start.onclick = () => {
     req.upload.onprogress = (e) => {
         if (e.lengthComputable)
             meter(e.loaded, e.total, (performance.now() - begin) / 1000);
+        const elapsed = (performance.now() - begin) / 1000;
+        if (elapsed > 0.4)
+            detail.textContent =
+                (e.loaded / 1048576 / elapsed).toFixed(1) +
+                " MiB/s · " +
+                tr("js_keep_this_tab_open");
     };
     if (!native)
         req.upload.onload = () => {
             title.textContent = tr("js_checking_export");
             bar.removeAttribute("value");
             timing.textContent = "";
-            poll();
+            if (!onServer) poll();
         };
     req.onloadend = () => {
+        if (onServer && req.status === 202) return poll();
         ended = true;
         bar.hidden = true;
         if (req.status !== 200 || !req.response) {
             disable(false);
-            if (native) {
-                showFolder();
-                timing.textContent = "";
-            } else select(items);
+            show(3);
             error.textContent =
                 req.response?.error ||
                 (req.status === 409
@@ -244,52 +398,19 @@ start.onclick = () => {
                     : tr("js_connection_interrupted_check_your_archive"));
             return;
         }
-        folder.hidden = pick.hidden = start.hidden = true;
-        title.textContent = tr("js_import_complete");
-        detail.textContent =
-            req.response.files +
-            countLabel(
-                req.response.files,
-                tr("js_file_read"),
-                tr("js_files_read"),
-            ) +
-            req.response.count +
-            countLabel(
-                req.response.count,
-                tr("js_chat_in_the_archive"),
-                tr("js_chats_in_the_archive"),
-            ) +
-            req.response.missing +
-            countLabel(
-                req.response.missing,
-                tr("js_missing_file_reference"),
-                tr("js_missing_file_references"),
-            );
-        $("#sync").textContent = req.response.projectSync;
-        timing.textContent =
-            tr("js_total_time") + duration((performance.now() - begin) / 1000);
-        const counts = req.response.summary.chats;
-        $("#diff").textContent =
-            counts.new.length +
-            countLabel(
-                counts.new.length,
-                tr("js_new_chat"),
-                tr("js_new_chats"),
-            ) +
-            counts.changed.length +
-            tr("js_changed") +
-            counts.missing.length +
-            tr("js_absent_from_the_export");
-        const report = document.createElement("a");
-        report.href = "?report=1";
-        report.textContent = tr("js_import_report");
-        $("#diff").append(report);
-        $(".action").hidden = false;
-        items = [];
+        complete(req.response, (performance.now() - begin) / 1000);
     };
+    if (resume) {
+        bar.removeAttribute("value");
+        poll();
+        return;
+    }
     if (native) {
         bar.removeAttribute("value");
         req.send();
-        setTimeout(poll, 150);
+        if (!onServer) setTimeout(poll, 150);
     } else req.send(new Blob([manifest, ...items.map((r) => r.file)]));
-};
+}
+
+start.onclick = () => follow();
+if ($("main").dataset.running === "yes") follow(true);
