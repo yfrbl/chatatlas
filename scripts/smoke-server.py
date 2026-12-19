@@ -131,10 +131,9 @@ try:
         "-v",
         backup + ":/data",
         image,
-        "cp",
-        "-a",
-        "/from/archive",
-        "/data/",
+        "python",
+        "-c",
+        "import shutil; shutil.copytree('/from/archive', '/data/archive')",
     )
     url = run(backup)
     assert check() == sha

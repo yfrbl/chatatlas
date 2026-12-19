@@ -23,25 +23,34 @@ desktop data and real user exports are outside the test set. The author name,
 GitHub handle and GitHub noreply identity are intentional. The public links in
 this candidate may not resolve until the project is public.
 
-## Security hold
+## Container security review
 
-Local OCI index `sha256:fdf8556663b6a75c2b0346362e516ba6b8f31779a747c8911085fb4d6474f7f1`.
-This identifies the tested local build, not a public registry artifact.
+Local OCI index `sha256:79d567b036f8bec989a2b0b1991c89339045fc99187cca52c0647a00f0284908`.
+This identifies the tested local build. Registry publication remains on hold.
 
-Trivy 0.77.0 reported no findings in the AMD64 scan. On ARM64 it reported
-0 critical, 4 high, 6 medium and 3 low package findings. High findings:
+Trivy 0.77.0 (database updated 2026-12-19 13:11 UTC) scanned OS and Python
+packages in separate image exports. Both passed the HIGH/CRITICAL gate.
+No findings at any severity were reported in either JSON report. Trivy
+warned that Alpine 3.25 was absent from its end-of-life table. These results
+do not establish lifecycle support or rule out unknown vulnerabilities.
 
-| Advisory | Installed | Minimum fix reported by scanner |
+| Platform | BusyBox, busybox-binsh and ssl_client | sqlite-libs |
 | --- | --- | --- |
-| CVE-2026-124747 | busybox, busybox-binsh and ssl_client 1.38.0-r9 | 1.38.0-r12 |
-| CVE-2026-119586 | sqlite-libs 3.54.1-r0 | 3.54.1-r1 |
+| ARM64 | Removed | 3.55.0-r0 |
+| AMD64 | Removed | 3.54.1-r1 |
 
-The available signed Alpine 3.25 ARM64 package indexes did not offer these
-updates during the test. The scanner also warned its EOL table lacked Alpine
-3.25. Refresh the index and scanner database, rebuild without cached system
-packages, verify both platforms and reassess all remaining findings. Do not
-bypass the high/critical gate. See the private CycloneDX and Trivy JSON reports.
-Re-run the same tests after each image change.
+Removing the BusyBox packages resolves the three CVE-2026-124747 findings.
+The SQLite upgrade addresses CVE-2026-119586. Stable Alpine 3.25 on ARM64
+still offered only 3.54.1-r0. The Dockerfile prefers patched stable packages
+and otherwise checks the SHA-256 and Alpine signature of one pinned ARM64
+SQLite APK from edge. If that file disappears before stable catches up,
+the build fails closed. Retire the fallback when the stable fix is available.
+Rebuild and scan both platforms again before publication.
+
+The runtime has no shell. Both images passed the Python-based health check,
+backup stream, empty-volume restore and overwrite refusal. Follow the updated
+[backup instructions](docs/server.md#backup-restore-and-upgrade).
+Keep the CycloneDX inventories and Trivy JSON reports private.
 
 ## Licensing and publication gates
 

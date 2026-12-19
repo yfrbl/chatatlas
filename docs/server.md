@@ -49,13 +49,18 @@ a large request, use the inbox. Missing export parts may affect comparisons.
 Stop the service first. Save the whole private volume including hidden files
 and keep an encrypted offline copy. Git alone excludes media and SQLite.
 For standalone Compose, run these from the same directory and project.
-Keep the backup directory outside the checkout.
+Keep the backup directory outside the checkout. The runtime has no shell or
+BusyBox tools. These commands use the bundled Python interpreter.
 
 ```sh
 umask 077
 docker compose stop
 mkdir -p "$HOME/ChatAtlas-private"
-docker compose run --rm -T --no-deps web tar -C /data -cf - archive > "$HOME/ChatAtlas-private/backup.tar"
+docker compose run --rm -T --no-deps web python -c '
+import sys, tarfile
+with tarfile.open(fileobj=sys.stdout.buffer, mode="w|") as backup:
+    backup.add("/data/archive", arcname="archive")
+' > "$HOME/ChatAtlas-private/backup.tar"
 docker compose start
 ```
 
@@ -63,7 +68,13 @@ To test recovery on a **fresh** volume, pick an unused Compose project name.
 Extract only a trusted archive created above and never overwrite a live volume.
 
 ```sh
-docker compose -p atlasrestore run --rm -T --no-deps web sh -ec 'test ! -e /data/archive && tar -C /data -xf -' < "$HOME/ChatAtlas-private/backup.tar"
+docker compose -p atlasrestore run --rm -T --no-deps web python -c '
+import pathlib, sys, tarfile
+if any(pathlib.Path("/data").iterdir()):
+    sys.exit("Restore needs an empty volume")
+with tarfile.open(fileobj=sys.stdin.buffer, mode="r|") as backup:
+    backup.extractall("/data", filter="data")
+' < "$HOME/ChatAtlas-private/backup.tar"
 docker compose -p atlasrestore run --rm -T --no-deps web chatatlas --archive /data/archive verify
 ```
 
