@@ -45,7 +45,7 @@ Am rechten Rand der Seitenleiste lässt sich die Breite mit der Maus oder mit de
 
 ## Docker und Umbrel
 
-**ChatAtlas 1.0.0 · Docker** Starte im Projektordner
+**ChatAtlas 1.0.1 · Docker** Starte im Projektordner
 `docker compose up --build -d` und öffne [ChatAtlas](http://127.0.0.1:8080/).
 Die lokale Docker-Variante ist für einen vertrauenswürdigen Rechner gedacht.
 Sie hat keine Anmeldung. Auf dem Server teilen alle Berechtigten ein Archiv.
@@ -223,6 +223,13 @@ Nicht alle interaktiven ChatGPT-Elemente und Quellen sind im Export enthalten.
 Flask stellt das Archiv lokal bereit. Jinja rendert die Chatansicht und HTMX aktualisiert Navigation und Suchvorschläge. Skripte, Stylesheets und Übersetzungen liegen im Python-Paket. Die Anwendung benötigt weder ein CDN noch Node.js. Bestehende Archive lassen sich direkt öffnen.
 
 ## Chats und Medien löschen
+
+Unter **Einstellungen → Alle Chats und Medien löschen** bestätigst du mit
+`DELETE`. Das leert das gesamte Archiv einschließlich Projekten, Exportdateien
+und Suchindex. Auf dem Server verlieren alle Nutzer auch die bisherige
+Git-Historie. Auf dem Desktop bleiben frühere Git-Versionen erhalten.
+Die Löschliste verhindert einen erneuten Import gelöschter Chats und Medien.
+Separate Sicherungen und ursprüngliche Exporte bleiben unberührt.
 
 Öffne den Chat und klicke oben auf den Papierkorb. Für eine Datei wähle
 **Bibliothek → Löschen**. Prüfe den Namen und bestätige mit **Dauerhaft löschen**.

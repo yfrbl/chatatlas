@@ -280,7 +280,12 @@ function bindArchive(event) {
 
     const removal = $("#confirm-delete"),
         confirmButton = removal.querySelector(".confirm");
-    let deletion;
+    const verify = removal.querySelector("label input");
+    function canDelete() {
+        return deletion.kind !== "all" || verify.value === "DELETE";
+    }
+    verify.oninput = () => { confirmButton.disabled = !canDelete(); };
+    let deletion, busy = false;
     for (const btn of document.querySelectorAll("button.delete")) {
         btn.onclick = () => {
             const { kind, id, label } = btn.dataset;
@@ -297,15 +302,29 @@ function bindArchive(event) {
                 : tr(
                       "js_the_file_will_be_removed_from_the_library_and_all_link",
                   );
+            const all = kind === "all";
+            verify.value = "";
+            verify.disabled = false;
+            verify.parentElement.hidden = !all;
+            removal.querySelector(".single-note").hidden = all;
+            confirmButton.disabled = !canDelete();
+            if (all) {
+                removal.querySelector("h2").textContent = tr("js_clear_title");
+                removal.querySelector("p").textContent = btn.parentElement.querySelector("p").textContent;
+            }
             removal.querySelector("[role=alert]").textContent = "";
             removal.showModal();
         };
     }
     removal.querySelector("button").onclick = () => removal.close();
     removal.oncancel = (e) => {
-        if (confirmButton.disabled) e.preventDefault();
+        if (busy) e.preventDefault();
     };
     confirmButton.onclick = async () => {
+        if (busy || !canDelete()) return;
+        busy = true;
+        if (deletion.kind === "all") deletion.confirmation = verify.value;
+        verify.disabled = true;
         const buttons = removal.querySelectorAll("button");
         buttons.forEach((b) => (b.disabled = true));
         confirmButton.textContent = tr("js_deleting");
@@ -324,10 +343,13 @@ function bindArchive(event) {
                 const data = await response.json();
                 throw new Error(data.error);
             }
-            if (deletion.kind === "media") location.reload();
+            if (deletion.kind === "all") location.replace("./?import=1&guide=1");
+            else if (deletion.kind === "media") location.reload();
             else location.replace("./");
         } catch (error) {
             removal.querySelector("[role=alert]").textContent = error.message;
+            busy = false;
+            verify.disabled = false;
             buttons.forEach((b) => (b.disabled = false));
             confirmButton.textContent = tr("js_delete_permanently");
         }

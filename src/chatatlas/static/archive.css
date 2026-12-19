@@ -879,6 +879,27 @@ section:has(.grid) .tile .cover img {
     font-size: 12px;
     padding: 2px;
 }
+.clear-archive {
+    margin-top: 32px;
+    border-top: 1px solid var(--line);
+    padding-top: 12px;
+}
+.clear-archive .delete {
+    border: 1px solid currentColor;
+    border-radius: 24px;
+    padding: 10px 16px;
+    color: light-dark(#b22222, #ff8888);
+}
+#confirm-delete label input {
+    display: block;
+    margin-top: 8px;
+    width: 100%;
+    padding: 10px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: transparent;
+    color: inherit;
+}
 #confirm-delete {
     padding: 24px;
     width: min(94vw, 440px);

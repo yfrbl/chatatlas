@@ -102,13 +102,13 @@ def recover(root):
 
 
 @contextlib.contextmanager
-def transaction(root):
+def transaction(root, *, replace=False):
     pending = root.with_name(".atlas-pending")
     previous = root.with_name(".atlas-previous")
     if previous.exists():
         raise RuntimeError("Archive recovery required")
     try:
-        if root.exists():
+        if root.exists() and not replace:
             space(root.parent, sum(p.stat().st_size for p in folder_files(root)))
             shutil.copytree(root, pending, symlinks=True)
         yield pending

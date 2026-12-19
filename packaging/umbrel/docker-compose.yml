@@ -4,7 +4,7 @@ services:
       APP_HOST: chatatlas_web_1
       APP_PORT: 8080
   web:
-    image: ghcr.io/yfrbl/chatatlas:1.0.0@${CHATATLAS_DIGEST:?approved registry index digest required}
+    image: ghcr.io/yfrbl/chatatlas:1.0.1@${CHATATLAS_DIGEST:?approved registry index digest required}
     user: "1000:1000"
     restart: unless-stopped
     stop_grace_period: 70s

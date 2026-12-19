@@ -15,6 +15,80 @@ from .incremental import read_state, state_path
 from .language import tr
 
 
+def clear_archive(root, revision, replacement=None):
+    """Reset the managed server archive or commit deletions in the desktop repo."""
+    if git(root, "status", "--porcelain") or revision != git(root, "rev-parse", "HEAD"):
+        raise ValueError(tr("archive_changed"))
+    if not (root / ".git").is_dir() or (root / ".git").is_symlink():
+        raise ValueError(tr("unsafe_archive_path"))
+    old = load(root)
+    deleted = old.get("deleted", {})
+    ids = set(deleted.get("file_ids", []))
+    hashes = set(deleted.get("objects", []))
+    for item in old["files"].values():
+        if item["id"].startswith(("file-", "file_")):
+            ids.add(item["id"])
+        hashes.add(Path(item["object"]).stem)
+    # Include previously replaced media that still exist for older revisions.
+    paths = set()
+    for path in root.glob("objects/*/*"):
+        rel = path.relative_to(root)
+        if re.fullmatch(r"objects/[a-f0-9]{2}/[a-f0-9]{64}\.[a-z0-9]+", rel.as_posix()):
+            hashes.add(path.stem)
+            paths.add(rel)
+    empty = {
+        "chats": {},
+        "files": {},
+        "projects": {},
+        "membership": {},
+        "deleted": {
+            "chats": sorted(set(deleted.get("chats", [])) | old["chats"].keys()),
+            "objects": sorted(hashes),
+            "file_ids": sorted(ids),
+        },
+    }
+    with tempfile.TemporaryDirectory(dir=root.parent) as tmp:
+        stage = replacement if replacement is not None else Path(tmp) / "new"
+        stage.mkdir()
+        save_catalog(stage, empty)
+        with closing(sqlite3.connect(stage / "search.sqlite")) as db:
+            db.execute(
+                "CREATE VIRTUAL TABLE chats USING fts5(id UNINDEXED, title, body)"
+            )
+        if replacement is not None:
+            write(stage / ".gitignore", "/objects/\n/search.sqlite*\n.DS_Store\n")
+            git(stage, "init", "-q", "-b", "main")
+            git(stage, "add", "-f", "--", ".gitignore", "README.md", "manifest.json")
+            git(
+                stage,
+                "-c",
+                "user.name=ChatAtlas",
+                "-c",
+                "user.email=archive@localhost",
+                "commit",
+                "-qm",
+                "Archive cleared",
+            )
+        else:
+            for cid in old["chats"]:
+                folder = Path("chats") / key(cid)
+                paths.update(
+                    folder / name
+                    for name in (
+                        "conversation.json",
+                        "conversation.md",
+                        "metadata.json",
+                    )
+                )
+                paths.update(
+                    p.relative_to(root)
+                    for p in (root / folder / "branches").glob("*.md")
+                )
+            paths.add(state_path(root).relative_to(root))
+            publish(root, stage, paths, "all")
+    return empty
+
+
 def remove(root, kind, target):
     if git(root, "status", "--porcelain"):
         raise ValueError(tr("review_local_archive_changes_first_2"))
@@ -148,7 +222,7 @@ def publish(root, stage, paths, kind):
             "manifest.json",
             *(
                 ["chats"]
-                if kind == "chat" or any(p.parts[0] == "chats" for p in additions)
+                if any(p.parts[0] == "chats" for p in paths | additions)
                 else []
             ),
         )
@@ -160,7 +234,11 @@ def publish(root, stage, paths, kind):
             "user.email=archive@localhost",
             "commit",
             "-qm",
-            "Chat gelöscht" if kind == "chat" else "Medium gelöscht",
+            {
+                "chat": "Chat gelöscht",
+                "media": "Medium gelöscht",
+                "all": "Archive cleared",
+            }[kind],
         )
     except (OSError, ValueError, subprocess.CalledProcessError):
         for rel in installed:

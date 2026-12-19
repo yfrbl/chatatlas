@@ -91,7 +91,7 @@ Search by a phrase from the answer, even if it never appeared in the title. Open
 
 ## Docker and Umbrel
 
-**ChatAtlas 1.0.0 · Docker** Run `docker compose up --build -d`
+**ChatAtlas 1.0.1 · Docker** Run `docker compose up --build -d`
 from this checkout and open [localhost](http://127.0.0.1:8080/).
 The local Docker profile is for a trusted computer. It has no login.
 Server imports send the export to the host. Anyone with access shares the archive.
@@ -173,7 +173,8 @@ ChatGPT-Archiv/
 ```
 
 - **Verification** checks Git objects, search index integrity and file hashes. The optional [Restic backup](docs/usage.md#storage-and-recovery) uses a separately configured destination, which may be remote.
-- **Local deletion** excludes matching chat IDs and media from later imports into the same archive. Original exports, previous Git revisions and separate backups remain intact. [Deletion behavior](docs/usage.md#delete-a-chat-or-media-file)
+- **Settings → Delete all chats and media** requires typing `DELETE`. It clears the entire shared archive, including projects, export files and the search index. Server deployments also discard the previous Git history. Desktop archives retain earlier Git revisions. The exclusion list persists on both platforms. Separate backups and original exports remain untouched.
+- **Single-item deletion** excludes matching chat IDs and media from later imports into the same archive. Original exports, previous Git revisions and separate backups remain intact. [Deletion behavior](docs/usage.md#delete-a-chat-or-media-file)
 - **Project matching** can use local metadata under `$CODEX_HOME` or `~/.codex`. Set `CHATGPT_ARCHIVE_APP_SYNC=0` to skip it. [Project mapping](docs/usage.md#projects)
 
 ### Export limitations

@@ -3,6 +3,14 @@
 {% block body %}
 {% include "sidebar.html" %}
 <div class="shade toggle"></div><main><header>{{ button("panel", tr("open_sidebar"), "toggle") }}<div class="heading">{{ heading }}</div>{{ controls }}{{ button("search", tr("search_chats_2"), "find") }}</header>
-    <section>{{ content }}</section></main>
+    <section>{{ content }}
+    {% if clear_revision %}
+    <div class="clear-archive">
+      <h2>{{ tr("clear_heading") }}</h2>
+      <p>{{ tr("clear_server" if server else "clear_desktop") }}</p>
+      <button class="delete" data-kind="all" data-id="{{ clear_revision }}" data-label="{{ count_label(total, 'chat') }}">{{ tr("clear_all") }}</button>
+    </div>
+    {% endif %}
+    </section></main>
     {% include "dialogs.html" %}
 {% endblock %}

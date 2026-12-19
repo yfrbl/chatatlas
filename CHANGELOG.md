@@ -1,5 +1,10 @@
 # ChatAtlas changelog
 
+## 1.0.1 · Unreleased
+
+- Clear the archive from Settings after typing DELETE. Earlier desktop Git revisions remain. Server archives start a new history and retain the exclusion list.
+- Reject outdated confirmations and leave the archive unchanged when a new import has changed the revision.
+
 ## 1.0.0 · Unreleased
 
 - Use the ChatAtlas name and app ID for the Umbrel package.

@@ -16,7 +16,7 @@ from werkzeug.serving import WSGIRequestHandler, make_server
 
 from . import server as runtime
 from .archive import convert, load
-from .deletion import remove
+from .deletion import clear_archive, remove
 from .importer import Progress, choose_folder, folder_preview, receive, screen, unpack
 from .language import language, preferred, tr
 from .media import MIMES
@@ -185,7 +185,18 @@ def create_app(
                     payload.get("id"), str
                 ):
                     raise ValueError(tr("invalid_request"))
-                if server:
+                if payload.get("kind") == "all":
+                    if payload.get("confirmation") != "DELETE" or "files" not in m:
+                        raise ValueError(tr("invalid_request"))
+                    if server:
+                        with runtime.transaction(root, replace=True) as pending:
+                            updated = clear_archive(root, payload["id"], pending)
+                    else:
+                        updated = clear_archive(root, payload["id"])
+                    m = updated
+                    selected = None
+                    job.clear()
+                elif server:
                     with runtime.transaction(root) as pending:
                         updated = remove(pending, payload.get("kind"), payload["id"])
                     m = updated

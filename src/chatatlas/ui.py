@@ -525,6 +525,9 @@ def page(root, m, args, *, demo=False, suggestions=False):
         current=current,
         keys=keys,
         active=active,
+        clear_revision=git(root, "rev-parse", "HEAD")
+        if view == "settings" and not demo and (chats or m["files"])
+        else None,
         total=len(chats),
         ordered=ordered,
         recent=recent,
