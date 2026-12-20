@@ -87,3 +87,40 @@ def sync_projects(manifest, ids, explicit, home=None):
         f"{tr('local_app')} · {len(names)} {tr('projects')} · {len(links)} {tr('unique_chat_assignments')} · "
         f"{changed} {tr('new_or_changed_the_app_cache_may_be_incomplete')}"
     )
+
+
+def name_map(manifest, *, desktop=False):
+    """Export names only. Never include chat IDs, titles or unmatched accounts."""
+    names = dict(manifest["projects"])
+    for chat in manifest["chats"].values():
+        if chat["project_id"]:
+            names.setdefault(chat["project_id"], chat["project"])
+    if desktop:
+        snapshot = {"projects": names, "membership": {}}
+        sync_projects(snapshot, manifest["chats"].keys(), set())
+    names.update(manifest.get("project_name_overrides", {}))
+    return {
+        "format": "chatatlas-project-names-v1",
+        "names": {pid: name for pid, name in names.items() if name and name != pid},
+    }
+
+
+def rename_plan(manifest, names):
+    if not isinstance(names, dict) or not names:
+        raise ValueError(tr("invalid_request"))
+    groups = {pid: [] for pid in manifest["projects"]}
+    for cid, chat in manifest["chats"].items():
+        if chat["project_id"]:
+            groups.setdefault(chat["project_id"], []).append(cid)
+    plan = {}
+    for pid, name in names.items():
+        if (
+            pid not in groups
+            or not isinstance(name, str)
+            or not 1 <= len(name.strip()) <= 200
+            or not name.strip().isprintable()
+            or name.strip() == pid
+        ):
+            raise ValueError(tr("invalid_request"))
+        plan[pid] = {"name": name.strip(), "ids": groups[pid]}
+    return plan

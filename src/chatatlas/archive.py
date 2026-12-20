@@ -667,6 +667,7 @@ def prepare(root, stage, entries, report):
         0,
     )
     status = sync_projects(manifest, manifest["chats"].keys() | chats.keys(), explicit)
+    manifest["projects"].update(manifest.get("project_name_overrides", {}))
     print(status)
     report(
         tr("project_matching_complete"),
@@ -681,6 +682,9 @@ def prepare(root, stage, entries, report):
         }
     lookup = file_lookup(manifest["files"])
     catalog = manifest["chats"]
+    # Older archives skipped project templates even for unchanged chat files.
+    scan_templates = not manifest.get("project_templates_scanned")
+    manifest["project_templates_scanned"] = True
     previous = set(catalog)
     with contextlib.closing(sqlite3.connect(stage / "search.sqlite")) as db:
         indexed = (root / "search.sqlite").exists()
@@ -715,6 +719,7 @@ def prepare(root, stage, entries, report):
             if (
                 unchanged
                 and indexed
+                and not (scan_templates and not old.get("project_id"))
                 and (
                     manifest["membership"].get(cid, old["project_id"])
                     == old["project_id"]
@@ -741,10 +746,18 @@ def prepare(root, stage, entries, report):
             project = c.get("project") or {}
             if not isinstance(project, dict):
                 project = {"name": str(project)}
+            template = c.get("conversation_template_id")
+            # Other templates can be custom GPTs.
+            template_pid = (
+                template
+                if isinstance(template, str) and template.startswith("g-p-")
+                else ""
+            )
             pid = str(
                 c.get("project_id")
                 or project.get("id")
                 or manifest["membership"].get(cid)
+                or template_pid
                 or c.get("gizmo_id")
                 or old.get("project_id")
                 or ""
@@ -816,7 +829,7 @@ def save_catalog(stage, manifest):
     write(stage / "manifest.json", dump(manifest))
 
 
-def apply_projects(root, projects):
+def apply_projects(root, projects, *, names_only=False):
     """Attach verified ChatGPT IDs without changing message bodies or the search index."""
     if git(root, "status", "--porcelain"):
         raise ValueError(tr("the_archive_has_local_changes"))
@@ -826,10 +839,13 @@ def apply_projects(root, projects):
         for pid, project in projects.items():
             name = project["name"]
             m["projects"][pid] = name
+            if names_only:
+                m.setdefault("project_name_overrides", {})[pid] = name
             for cid in project["ids"]:
                 if cid in m.get("deleted", {}).get("chats", []):
                     continue
-                m["membership"][cid] = pid
+                if not names_only:
+                    m["membership"][cid] = pid
                 info = m["chats"].get(cid)
                 if not info or (info["project_id"] == pid and info["project"] == name):
                     continue

@@ -27,6 +27,15 @@ Reimport a complete export to the same location. The importer recognizes unchang
 
 ## Projects
 
+Under **Projects → Project names**, choose **Download names** in the Mac viewer.
+Keep this file private. It contains project IDs and names only. On Umbrel,
+choose **Open names file** in the same view. Only matching blank fields are
+filled in. Review the suggestions, use recent chat titles to identify other
+projects and choose **Save names**. Saved names survive later imports.
+Expand **Named projects** to edit them.
+
+ChatAtlas groups chats by `conversation_template_id` when it starts with `g-p-`. Other template IDs can identify custom GPTs. The next import also checks previously unassigned chats in older archives. If no project name is available, the project ID appears in the sidebar.
+
 The export may omit project names and memberships. During preview and import, the tool can read `.codex-global-state.sqlite` and `sqlite/codex.db` under `$CODEX_HOME` or `~/.codex`. It matches IDs and requires an unambiguous account. Explicit export IDs take precedence. Cache data may be stale or incomplete. Previously known links survive missing rows. There is no background job.
 
 To use only export and saved archive data for a session, run

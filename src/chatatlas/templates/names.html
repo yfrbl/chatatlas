@@ -1,0 +1,27 @@
+<form id="project-names" data-revision="{{ revision }}">
+  <h1>{{ tr("manage_names") }}</h1>
+  <p>{{ tr("names_guide") }}</p>
+  <div class="name-actions">
+    <button type="button" id="pick-names">{{ tr("names_import") }}</button>
+    <input type="file" hidden accept=".json,application/json">
+    <a href="project-names.json" download>{{ tr("names_export") }}</a>
+  </div>
+  <p>{{ tr("names_privacy") }}</p>
+  {% macro field(pid, value) %}
+    <label class="name-entry">
+      <span><strong>{{ count_label(projects[pid]|length, "chat") }}</strong> · {{ pid }}</span>
+      <span>{{ projects[pid][:3]|map(attribute="title")|join(" · ") }}</span>
+      <input type="text" maxlength="200" autocomplete="off" data-pid="{{ pid }}" value="{{ value }}" placeholder="{{ tr('name_placeholder') }}" aria-label="{{ tr('name_placeholder') }} · {{ pid }}">
+    </label>
+  {% endmacro %}
+  {% if missing %}
+    <h2>{{ tr("names_missing") }} ({{ missing|length }})</h2>
+    {% for pid in missing %}{{ field(pid, "") }}{% endfor %}
+  {% endif %}
+  {% if named %}
+    <details {% if not missing %}open{% endif %}><summary>{{ tr("names_known") }} ({{ named|length }})</summary>
+      {% for pid in named %}{{ field(pid, names[pid]) }}{% endfor %}
+    </details>
+  {% endif %}
+  <div class="name-save"><output role="status"></output><button type="submit" disabled>{{ tr("names_save") }}</button></div>
+</form>

@@ -43,6 +43,7 @@ function bindArchive(event) {
         }
         if (e.key === "Escape") document.body.classList.remove("opened");
     };
+    if ($("#project-names")) bindNames($("#project-names"));
     const filter = $(".filter");
     if (filter) {
         const input = filter.querySelector("input");
@@ -427,3 +428,69 @@ function bindArchive(event) {
     }
 }
 bindArchive();
+
+function bindNames(form) {
+    const file = form.querySelector('[type="file"]');
+    const fields = [...form.querySelectorAll("[data-pid]")];
+    const status = form.querySelector("output");
+    const save = form.querySelector('[type="submit"]');
+    function changes() {
+        const entries = fields.filter((el) => {
+            const changed = el.value.trim() && el.value.trim() !== el.defaultValue;
+            el.classList.toggle("changed", Boolean(changed));
+            return changed;
+        });
+        save.disabled = !entries.length;
+        status.textContent = tr("js_names_changes") + entries.length;
+        return Object.fromEntries(entries.map(el => [el.dataset.pid, el.value.trim()]));
+    }
+    form.oninput = changes;
+    form.querySelector("#pick-names").onclick = () => file.click();
+    file.onchange = async () => {
+        const selected = file.files[0];
+        if (!selected) return;
+        file.value = "";
+        try {
+            if (selected.size > 1048576) throw Error();
+            const data = JSON.parse(await selected.text());
+            if (data.format !== "chatatlas-project-names-v1" || !data.names ||
+                typeof data.names !== "object" || Array.isArray(data.names) ||
+                Object.values(data.names).some(v => typeof v !== "string" ||
+                    !v.trim() || v.length > 200 || /[\x00-\x1f]/.test(v))) throw Error();
+            let count = 0;
+            for (const el of fields) {
+                const pid = el.dataset.pid;
+                if (!el.defaultValue && !el.value.trim() && Object.hasOwn(data.names, pid)
+                    && data.names[pid].trim() !== pid) {
+                    el.value = data.names[pid].trim();
+                    count++;
+                }
+            }
+            changes();
+            status.textContent = count ? tr("js_names_preview") + count : tr("js_names_none");
+        } catch {
+            status.textContent = tr("js_names_invalid");
+        }
+    };
+    form.onsubmit = async (e) => {
+        e.preventDefault();
+        const names = changes();
+        if (save.disabled) return;
+        save.disabled = true;
+        form.inert = true;
+        status.textContent = tr("js_names_saving");
+        try {
+            const res = await fetch("project-names", {
+                method: "POST",
+                headers: {"Content-Type": "application/json", "X-Project-Names": "1"},
+                body: JSON.stringify({revision: form.dataset.revision, names}),
+            });
+            if (!res.ok) throw Error();
+            location.reload();
+        } catch {
+            form.inert = false;
+            save.disabled = false;
+            status.textContent = tr("js_names_error");
+        }
+    };
+}

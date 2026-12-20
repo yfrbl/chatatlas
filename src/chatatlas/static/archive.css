@@ -1231,3 +1231,63 @@ mark {
 .chart-data [role="cell"] { display:table-cell; padding:6px 12px; border-bottom:1px solid var(--line); }
 .widget-badge { font-size: .9em; border-radius:12px; background:var(--bubble); padding:3px 8px; width:fit-content; }
 .widget-list-item { margin-block:8px; }
+
+#project-names {
+    display: block;
+    padding: 0;
+    border: 0;
+}
+#project-names summary { list-style: disclosure-closed; }
+#project-names details[open] summary { list-style: disclosure-open; }
+#project-names p, .name-entry span:first-child {
+    color: var(--muted);
+}
+.name-actions, .name-save {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+#project-names button, #project-names a, .name-entry input {
+    padding: 10px 14px;
+    border: 1px solid var(--sel);
+    border-radius: 12px;
+}
+#project-names summary, #project-names h2 {
+    margin: 24px 0 8px;
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--fg);
+}
+.name-entry {
+    grid-template-columns: minmax(0, 1fr);
+    display: grid;
+    gap: 6px;
+    padding: 16px 0;
+    border-top: 1px solid var(--line);
+}
+.name-entry span:first-child {
+    font-size: 12px;
+}
+.name-entry span:nth-child(2) {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+.name-entry input:focus, .name-entry input.changed {
+    border-color: var(--fg);
+    background: var(--side);
+}
+.name-save {
+    position: sticky;
+    bottom: 0;
+    background: var(--bg);
+    border-top: 1px solid var(--sel);
+    padding: 14px 0;
+}
+.name-save output { flex: 1; }
+#project-names .name-save button {
+    background: var(--fg);
+    color: var(--bg);
+}
+#project-names button:disabled { opacity: .5; cursor: default; }

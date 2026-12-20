@@ -160,6 +160,16 @@ Die Seitenleiste zeigt die sechs zuletzt aktualisierten Projekte. Unter
 Liste. Mit ⌘K oder Strg+K öffnet sich die globale Suche. Über **Verlauf**
 wechselst du zwischen verfügbaren Antwortzweigen und Git-Ständen.
 
+**Projektnamen auf Umbrel**. Öffne auf dem Mac im lokalen ChatAtlas unter
+**Projekte → Projektnamen** die Aktion **Namen herunterladen**. Die JSON-Datei
+enthält ausschließlich Projekt-IDs und Namen. Bewahre sie privat auf.
+Öffne auf Umbrel dieselbe Ansicht und wähle **Namensdatei öffnen**.
+Nur leere Felder mit passender ID werden vorausgefüllt. Ergänze weitere
+Namen anhand der letzten Chattitel und wähle **Namen speichern**.
+Gespeicherte Namen bleiben bei Folgeimporten erhalten. Über **Benannte Projekte**
+kannst du sie ändern. Bei älteren Archiven liest der nächste Import auch
+Projekt-IDs aus `conversation_template_id` mit dem Präfix `g-p-`.
+
 Mit `CHATGPT_ARCHIVE_APP_SYNC=0 chatatlas serve` kannst du den lokalen Abgleich deaktivieren. Standardmäßig liest das Tool die lokale ChatGPT-Seitenleiste und den
 Chatkatalog aus `$CODEX_HOME` (standardmäßig `~/.codex`). Verwendet werden
 `.codex-global-state.sqlite` und `sqlite/codex.db` im Lesemodus. Der Abgleich

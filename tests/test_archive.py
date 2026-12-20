@@ -16,6 +16,39 @@ def node(parent, text):
 
 
 class TestArchive(unittest.TestCase):
+    def test_project_templates_and_cached_upgrade(self):
+        from unittest.mock import patch
+
+        from chatatlas import archive
+
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            patch.dict("os.environ", {"CHATGPT_ARCHIVE_APP_SYNC": "0"}),
+        ):
+            root = Path(tmp) / "archive"
+            path = Path(tmp) / "conversations.json"
+            path.write_text(
+                json.dumps(
+                    [
+                        {
+                            "id": "a",
+                            "mapping": {},
+                            "conversation_template_id": "g-p-123",
+                        },
+                        {"id": "b", "mapping": {}, "conversation_template_id": "g-123"},
+                    ]
+                )
+            )
+            convert(root, [path], False)
+            m = load(root)
+            self.assertEqual(m["chats"]["a"]["project_id"], "g-p-123")
+            self.assertFalse(m["chats"]["b"]["project_id"])
+            m.pop("project_templates_scanned")
+            m["chats"]["a"].update(project_id="", project="Ohne Projekt")
+            with patch.object(archive, "load", return_value=m):
+                convert(root, [path], False)
+            self.assertEqual(m["chats"]["a"]["project_id"], "g-p-123")
+
     def test_roundtrip(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "target"

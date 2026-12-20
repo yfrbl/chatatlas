@@ -426,6 +426,10 @@ def page(root, m, args, *, demo=False, suggestions=False):
         projects,
         key=lambda k: -float(projects[k][0]["updated"] or 0) if projects[k] else 0,
     )
+    editable = set(m["projects"]) | {
+        i["project_id"] for i in ordered if i["project_id"]
+    }
+    missing_names = [pid for pid in keys if pid in editable and names[pid] == pid]
     active = project_key(current) if current else selected
 
     def project_row(pid):
@@ -472,6 +476,19 @@ def page(root, m, args, *, demo=False, suggestions=False):
             lambda root, m, args: insights.settings(root, m),
         ),
     }
+    if editable and not demo:
+        views["names"] = (
+            "folder",
+            tr("manage_names"),
+            lambda root, m, args: render_view(
+                "names",
+                revision=git(root, "rev-parse", "HEAD"),
+                missing=missing_names,
+                named=[pid for pid in keys if pid in editable and names[pid] != pid],
+                names=names,
+                projects=projects,
+            ),
+        )
     view = next((key for key in views if args.get(key)), None)
 
     def nav(key):
@@ -524,6 +541,8 @@ def page(root, m, args, *, demo=False, suggestions=False):
         "archive",
         current=current,
         keys=keys,
+        can_name=bool(editable) and not demo,
+        unnamed=len(missing_names),
         active=active,
         clear_revision=git(root, "rev-parse", "HEAD")
         if view == "settings" and not demo and (chats or m["files"])

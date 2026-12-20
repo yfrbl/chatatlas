@@ -5,7 +5,8 @@
     <a class="row" href="?files=1">{{ icon("library") }}{{ tr("library") }}</a>
     <a class="row" href="?archive=1">{{ icon("archive") }}{{ tr("archived_chats") }}</a>
     <details open class="archive-tools"><summary>{{ tr("archive") }}</summary>{{ nav("explorer") }}{{ nav("history") }}<a class="row" href="?report=1">{{ icon("archive") }}{{ tr("import_report") }}</a>{{ nav("settings") }}</details>
-    <details open class="projects"><summary>{{ tr("projects") }}</summary>{% for key in keys[:6] %}{{ project_row(key) }}{% endfor %}
+    <details open class="projects"><summary>{{ tr("projects") }}</summary>
+    {% if can_name %}<a class="row" href="?names=1">{{ icon("settings") }}{{ tr("manage_names") }}{% if unnamed %}<small>{{ unnamed }}</small>{% endif %}</a>{% endif %}{% for key in keys[:6] %}{{ project_row(key) }}{% endfor %}
     {% if keys|length > 6 %}
       <details class="extra" {% if active in keys[6:] %}open{% endif %}><summary class="row">{{ icon("more") }}{{ tr("more_projects") }} ({{ keys|length - 6 }})</summary>
       {% for key in keys[6:] %}{{ project_row(key) }}{% endfor %}</details>

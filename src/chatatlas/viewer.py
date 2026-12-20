@@ -15,11 +15,12 @@ from flask import Flask, abort, g, request, send_file
 from werkzeug.serving import WSGIRequestHandler, make_server
 
 from . import server as runtime
-from .archive import convert, load
+from .archive import apply_projects, convert, git, load
 from .deletion import clear_archive, remove
 from .importer import Progress, choose_folder, folder_preview, receive, screen, unpack
 from .language import language, preferred, tr
 from .media import MIMES
+from .project_sync import name_map, rename_plan
 from .ui import page
 
 
@@ -50,7 +51,10 @@ def create_app(
     def import_result():
         return {
             "count": len(m["chats"]),
-            "projects": len(m["projects"]),
+            "projects": len(
+                set(m["projects"])
+                | {c["project_id"] for c in m["chats"].values() if c["project_id"]}
+            ),
             "files": progress.state["files"],
             "projectSync": tr("server_projects")
             if server
@@ -146,6 +150,16 @@ def create_app(
         )
         return response
 
+    @app.get(prefix + "project-names.json")
+    def download_names():
+        if demo or "projects" not in m:
+            abort(403)
+        with lock:
+            return name_map(m, desktop=not server), {
+                "Content-Disposition": 'attachment; filename="chatatlas-project-names.json"'
+            }
+
+    @app.post(prefix + "project-names")
     @app.post(prefix + "choose-folder")
     @app.post(prefix + "delete")
     @app.post(prefix + "import")
@@ -161,6 +175,11 @@ def create_app(
             request.path == prefix + "delete"
             and request.headers.get("X-Archive-Delete") == "confirm"
         )
+        naming = (
+            request.path == prefix + "project-names"
+            and request.headers.get("X-Project-Names") == "1"
+            and request.is_json
+        )
         token = request.headers.get("X-Folder-Token")
         importing = request.path == prefix + "import" and (
             token
@@ -168,7 +187,7 @@ def create_app(
             or request.headers.get("X-Manifest-Length")
         )
         if (
-            not (choose or importing or deleting)
+            not (choose or importing or deleting or naming)
             or request.headers.get("Origin") != g.origin
         ):
             return abort(403)
@@ -176,6 +195,25 @@ def create_app(
             return abort(409)
         handed_off = False
         try:
+            if naming:
+                if (
+                    "projects" not in m
+                    or not 0 < (request.content_length or 0) <= 1048576
+                ):
+                    abort(400)
+                data = request.get_json()
+                if not isinstance(data, dict) or data.get("revision") != git(
+                    root, "rev-parse", "HEAD"
+                ):
+                    abort(409)
+                plan = rename_plan(m, data.get("names"))
+                if server:
+                    with runtime.transaction(root) as pending:
+                        apply_projects(pending, plan, names_only=True)
+                else:
+                    apply_projects(root, plan, names_only=True)
+                m = load(root)
+                return {"saved": len(plan)}
             if deleting:
                 length = int(request.headers.get("Content-Length", 0))
                 if not 0 < length <= 4096:
