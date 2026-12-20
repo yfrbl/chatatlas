@@ -1590,6 +1590,19 @@ main .ov-head {
     font-weight: 600;
     color: var(--fg);
 }
+.suggested-name {
+    display: block;
+    font: 11px/1.35 system-ui;
+    color: var(--muted);
+}
+.name-proposal {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
+}
 .name-entry {
     grid-template-columns: minmax(0, 1fr);
     display: grid;

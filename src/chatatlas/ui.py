@@ -11,6 +11,7 @@ from . import explorer, formatting, insights, language, media
 from .archive import file_lookup, git, image_pointer, render, search
 from .incremental import report_page
 from .language import tr
+from .project_titles import suggest_title
 from .templates import render as render_view
 from .templates import trusted
 
@@ -421,7 +422,8 @@ def page(root, m, args, *, demo=False, suggestions=False):
         pid = project_key(i)
         if pid:
             projects.setdefault(pid, []).append(i)
-            names.setdefault(pid, i["project"])
+            if names.get(pid, pid) == pid:
+                names[pid] = i["project"] or pid
     keys = sorted(
         projects,
         key=lambda k: -float(projects[k][0]["updated"] or 0) if projects[k] else 0,
@@ -430,15 +432,31 @@ def page(root, m, args, *, demo=False, suggestions=False):
         i["project_id"] for i in ordered if i["project_id"]
     }
     missing_names = [pid for pid in keys if pid in editable and names[pid] == pid]
+    proposals = {pid: suggest_title(projects[pid]) for pid in missing_names}
+    display = names.copy()
+    for pid, proposal in proposals.items():
+        display[pid] = (
+            f"{tr('name_suggested')} · {proposal}" if proposal else tr("name_unnamed")
+        )
+    # Keep suggestions out of the manifest, exports and Markdown.
+    if missing_names:
+        chats = {
+            key: dict(chat, display_project=display[chat["project_id"]])
+            if chat["project_id"] in proposals else chat
+            for key, chat in chats.items()
+        }
+        m = dict(m, chats=chats)
+        current = chats.get(cid)
     active = project_key(current) if current else selected
 
     def project_row(pid):
-        name = h(names[pid])
-        return f'<a class="row {"active" if active == pid else ""}" href="{url(project=pid)}">{icon("folder")}<span title="{name}">{name}</span><small>{len(projects[pid])}</small></a>'
+        name = h(proposals.get(pid) or display[pid])
+        badge = f'<em class="suggested-name">{tr("name_suggested")}</em>' if proposals.get(pid) else ""
+        return f'<a class="row {"active" if active == pid else ""}" href="{url(project=pid)}">{icon("folder")}<span title="{h(display[pid])}">{name}{badge}</span><small>{len(projects[pid])}</small></a>'
 
     def row(i, full=False):
         title = h(i["title"])
-        sub = h(i["project"]) if full and project_key(i) else ""
+        sub = h(display[project_key(i)]) if full and project_key(i) else ""
         return (
             f'<a href="{url(id=i["id"], find=q if full else "")}" class="row {"active" if i["id"] == cid else ""}">{icon("chat") if full else ""}<span title="{title}">{title}</span>'
             + (f"<small>{sub} &nbsp; {date(i)}</small>" if full else "")
@@ -484,6 +502,7 @@ def page(root, m, args, *, demo=False, suggestions=False):
                 "names",
                 revision=git(root, "rev-parse", "HEAD"),
                 missing=missing_names,
+                proposals=proposals,
                 named=[pid for pid in keys if pid in editable and names[pid] != pid],
                 names=names,
                 projects=projects,
@@ -500,7 +519,7 @@ def page(root, m, args, *, demo=False, suggestions=False):
     heading = ""
     if current:
         if active:
-            heading = f'<a href="{url(project=active)}">{icon("folder")} {h(names[active])}</a><span> / </span>'
+            heading = f'<a href="{url(project=active)}">{icon("folder")} {h(display[active])}</a><span> / </span>'
         heading += "<b>" + h(current["title"]) + "</b>"
         controls, content = conversation(root, current, args, m)
         if not demo:
@@ -520,7 +539,7 @@ def page(root, m, args, *, demo=False, suggestions=False):
             title = tr("results_for") + h(q) + tr("punctuation")
         elif selected in projects:
             rows = projects[selected]
-            title = icon("folder") + h(names[selected])
+            title = icon("folder") + h(display[selected])
         elif archive:
             rows = [i for i in ordered if i["archived"]]
             title = tr("archived_chats")

@@ -72,3 +72,34 @@ class ProjectNamesTest(unittest.TestCase):
             self.assertEqual(m["chats"]["a"]["project"], "Research")
             self.assertEqual(m["chats"]["b"]["project"], "g-p-2")
             self.assertFalse(m["membership"])
+
+    def test_local_suggestions(self):
+        from chatatlas.project_titles import suggest_title
+
+        self.assertEqual(suggest_title([{"title": "New chat"}]), "")
+        self.assertEqual(suggest_title([{"title": "Backup Backup planen"}]), "Backup Backup planen")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "archive"
+            path = root.parent / "conversations.json"
+            path.write_text(json.dumps([
+                dict(id=str(index), mapping={}, conversation_template_id=pid, title=title)
+                for index, (pid, title) in enumerate([
+                    ("g-p-1", "Umbrel Backup planen"), ("g-p-1", "Umbrel Backup testen"),
+                    ("g-p-2", 'Design <script>alert("x")</script>'),
+                    ("g-p-3", "New chat"),
+                ])
+            ]))
+            convert(root, [path], False)
+            client = create_app(root, server=True).test_client()
+            before = load(root)
+            page = client.get("/?names=1", headers={"Accept-Language": "en"}).text
+            self.assertIn('data-proposal="Umbrel Backup"', page)
+            self.assertIn('Suggested · Umbrel Backup', page)
+            self.assertIn('Unnamed project', page)
+            self.assertNotIn('Design <script>', page)
+            self.assertEqual(page.count('data-proposal='), 2)
+            self.assertIn('Vorschlag · Umbrel Backup', client.get(
+                '/?project=g-p-1', headers={"Accept-Language": "de"}
+            ).text)
+            self.assertEqual(client.get('/project-names.json').json['names'], {})
+            self.assertEqual(load(root), before)

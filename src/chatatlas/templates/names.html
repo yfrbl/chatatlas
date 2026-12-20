@@ -8,14 +8,21 @@
   </div>
   <p>{{ tr("names_privacy") }}</p>
   {% macro field(pid, value) %}
-    <label class="name-entry">
+    <div class="name-entry">
       <span><strong>{{ count_label(projects[pid]|length, "chat") }}</strong> · {{ pid }}</span>
       <span>{{ projects[pid][:3]|map(attribute="title")|join(" · ") }}</span>
       <input type="text" maxlength="200" autocomplete="off" data-pid="{{ pid }}" value="{{ value }}" placeholder="{{ tr('name_placeholder') }}" aria-label="{{ tr('name_placeholder') }} · {{ pid }}">
-    </label>
+      {% if proposals.get(pid) %}
+        <div class="name-proposal">
+          <span>{{ tr("name_suggested") }} · <strong>{{ proposals[pid] }}</strong></span>
+          <button type="button" data-proposal="{{ proposals[pid] }}">{{ tr("name_use") }}</button>
+        </div>
+      {% endif %}
+    </div>
   {% endmacro %}
   {% if missing %}
     <h2>{{ tr("names_missing") }} ({{ missing|length }})</h2>
+    <p>{{ tr("name_explain") }}</p>
     {% for pid in missing %}{{ field(pid, "") }}{% endfor %}
   {% endif %}
   {% if named %}

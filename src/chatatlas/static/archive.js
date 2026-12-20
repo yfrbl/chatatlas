@@ -445,6 +445,14 @@ function bindNames(form) {
         return Object.fromEntries(entries.map(el => [el.dataset.pid, el.value.trim()]));
     }
     form.oninput = changes;
+    for (const button of form.querySelectorAll("[data-proposal]")) {
+        button.onclick = () => {
+            const field = button.closest(".name-entry").querySelector("input");
+            field.value = button.dataset.proposal;
+            field.focus();
+            changes();
+        };
+    }
     form.querySelector("#pick-names").onclick = () => file.click();
     file.onchange = async () => {
         const selected = file.files[0];

@@ -255,7 +255,7 @@ def heatmap(days):
 def project_name(info):
     if not info.get("project_id") and info["project"] == "Ohne Projekt":
         return tr("no_project")
-    return info["project"]
+    return info.get("display_project", info["project"])
 
 
 def dashboard(root, m, args):
