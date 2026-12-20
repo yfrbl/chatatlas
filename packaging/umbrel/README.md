@@ -43,3 +43,10 @@ release. Replace submission with the actual PR URL if a PR is requested.
 Only include the package YAMLs and data placeholder in the official app folder.
 The store manages official icon and gallery files separately. The assets here
 are synthetic samples for editorial review.
+
+## Persistent storage
+
+Umbrel mounts `${APP_DATA_DIR}/data` at `/data`. The archive lives at
+`/data/archive`. On the tested Umbrel Home layout the host path is
+`/home/umbrel/umbrel/app-data/chatatlas/data/archive`. Keep the same app ID
+across updates. Back up the archive separately before uninstalling.

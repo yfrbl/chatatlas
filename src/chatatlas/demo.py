@@ -10,55 +10,83 @@ from pathlib import Path
 from .archive import convert
 from .viewer import serve
 
-PROMPT = "Wie plane ich eine klare Nacht für die Astrofotografie?"
-ANSWER = """## Eine Nacht unter den Sternen
+PROMPT = "Ich halte mir freitags Zeit für meine Kinder frei. Wie kann ich das einem neuen Team erklären?"
+ANSWER = """## So arbeite ich
 
-Beginne mit **drei Entscheidungen**. Was möchtest du fotografieren, wann geht der Mond unter und wie lange kannst du belichten?
+Montags bis donnerstags bin ich erreichbar. **Freitags bin ich mit meinen Kindern unterwegs.** Bitte plant gemeinsame Termine an den anderen Tagen.
 
-| Zeit | Motiv | Ausrüstung |
-| --- | --- | --- |
-| 20:30 | Blaue Stunde | Stativ, 24 mm |
-| 22:00 | Milchstraße | Weitwinkel, f/2.8 |
-| 00:15 | Sternspuren | Intervalltimer |
+| Wann | Was |
+| --- | --- |
+| Montag | Ziele für die Woche festlegen |
+| Dienstag und Mittwoch | Konzentriert arbeiten |
+| Donnerstag | Offene Fragen und Übergabe |
+| Freitag | Familienzeit |
 
-### Belichtungszeit abschätzen
+### Für die Übergabe
 
-Mit der 500er-Regel bekommst du einen ersten Richtwert für eine Vollformatkamera.
-
-```python
-def exposure(focal_length_mm):
-    return round(500 / focal_length_mm, 1)
-
-print(exposure(24))  # 20.8 Sekunden
-```
-
-Prüfe die erste Aufnahme bei voller Vergrößerung. Wenn die Sterne kleine Striche bilden, verkürze die Belichtungszeit."""
-
+Ich schreibe donnerstags auf, was entschieden wurde, welche Fragen offen sind und wer den nächsten Schritt übernimmt."""
 TOPICS = [
-    ("Die erste Sternennacht", "Fotografie"),
-    ("Eine kleine Wetterstation", "Werkstatt"),
-    ("Etappen am Küstenweg", "Reiseplanung"),
-    ("Feldnotizen strukturieren", "Forschung"),
-    ("Brennweiten vergleichen", "Fotografie"),
-    ("Was ist die blaue Stunde?", ""),
-    ("Daten als CSV speichern", ""),
+    ("So arbeite ich", "Arbeitsalltag"),
+    ("Unser erstes Zuhause", "Familie"),
+    ("Ein neuer Beruf", "Arbeitsalltag"),
+    ("Familienfotos sichern", "Digitales Archiv"),
+    ("Meine Schreibgewohnheiten", "Arbeitsalltag"),
+    ("Ein Wochenende am Meer", ""),
+    ("Notizen in Markdown", ""),
     ("Eine Route mit dem Rad planen", ""),
-    ("Objektive für unterwegs", ""),
-    ("Sterne im Frühling", ""),
+    ("Den Umzug vorbereiten", ""),
+    ("Was ich dieses Jahr gelernt habe", ""),
+]
+
+EN_PROMPT = "I keep Fridays free for my kids. Can you help me explain my schedule to a new team?"
+EN_ANSWER = """## How I work
+
+I work Monday through Thursday. **Fridays are for my kids.** Please schedule meetings during my four working days.
+
+| When | Focus |
+| --- | --- |
+| Monday | Set priorities for the week |
+| Tuesday and Wednesday | Focused work |
+| Thursday | Resolve questions and hand off work |
+| Friday | Family time |
+
+### Before I sign off
+
+Every Thursday I share a short note with decisions, open questions and who owns the next step."""
+EN_TOPICS = [
+    ("How I work", "Work routines"),
+    ("Our first home", "Family"),
+    ("A different career", "Work routines"),
+    ("Backing up family photos", "Digital archive"),
+    ("My writing habits", "Work routines"),
+    ("A weekend by the sea", ""),
+    ("Notes in Markdown", ""),
+    ("Planning a bike route", ""),
+    ("Getting ready to move", ""),
+    ("What I learned this year", ""),
 ]
 
 
-def populate(base: Path) -> Path:
+def populate(base: Path, *, language="de") -> Path:
+    english = language == "en"
+    topics, prompt, answer = (
+        (EN_TOPICS, EN_PROMPT, EN_ANSWER) if english else (TOPICS, PROMPT, ANSWER)
+    )
+    sample = (
+        "This is a sample conversation in the local demo archive."
+        if english
+        else "Das ist ein Beispielchat im lokalen Demoarchiv."
+    )
     source = base / "export" / "conversations.json"
     source.parent.mkdir()
     target = base / "demo-archive"
     chats = []
-    for n, (title, project) in enumerate(TOPICS):
+    for n, (title, project) in enumerate(topics):
         messages = [
-            ("user", title if n else PROMPT),
+            ("user", title if n else prompt),
             (
                 "assistant",
-                "Das ist ein Beispielchat im lokalen Demoarchiv." if n else ANSWER,
+                sample if n else answer,
             ),
         ]
         nodes = {
@@ -86,12 +114,18 @@ def populate(base: Path) -> Path:
     source.write_text(json.dumps(chats), encoding="utf-8")
     task = {
         "id": "example",
-        "title": "Belichtungszeit berechnen",
+        "title": "Count working days" if english else "Arbeitstage zählen",
         "turns": [
             {
                 "role": "user",
                 "input_items": [
-                    {"content": ["Schreibe eine Python-Funktion für die 500er-Regel."]}
+                    {
+                        "content": [
+                            "Write a Python function to count Monday through Thursday in a list of dates."
+                            if english
+                            else "Schreibe eine Python-Funktion zum Zählen der Arbeitstage von Montag bis Donnerstag."
+                        ]
+                    }
                 ],
             },
             {
@@ -99,7 +133,7 @@ def populate(base: Path) -> Path:
                 "output_items": [
                     {
                         "content": [
-                            "~~~python\ndef seconds(mm):\n    return 500 / mm\n~~~"
+                            "~~~python\ndef working_days(dates):\n    return sum(day.weekday() < 4 for day in dates)\n~~~"
                         ]
                     }
                 ],
@@ -122,7 +156,11 @@ def run(*, default_language=None):
         old = os.environ.get("CHATGPT_ARCHIVE_APP_SYNC")
         os.environ["CHATGPT_ARCHIVE_APP_SYNC"] = "0"
         try:
-            serve(populate(Path(tmp)), demo=True, default_language=default_language)
+            serve(
+                populate(Path(tmp), language=default_language),
+                demo=True,
+                default_language=default_language,
+            )
         finally:
             if old is None:
                 os.environ.pop("CHATGPT_ARCHIVE_APP_SYNC", None)

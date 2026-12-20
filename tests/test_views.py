@@ -93,14 +93,47 @@ class Views(unittest.TestCase):
         return (
             page(self.root, self.m, args)
             .split("<section>", 1)[1]
-            .split("</section>", 1)[0]
+            .rsplit("</section>", 1)[0]
         )
 
     def test_stats(self):
         html = self.view(overview="1")
-        for label in ("2024-01", "Fotografie", "auto → test-model", "69", "2</strong>"):
+        for label in ("Fotografie", "auto → test-model", "<dd>69</dd>", "<dd>2</dd>"):
             self.assertIn(label, html)
         self.assertNotIn("Fotografie", self.view(overview="1", year="2023"))
+
+    def test_overview_layout(self):
+        html = self.view(overview="1", sort="asc", label="auto", auto="1")
+        self.assertNotIn("2024-01", html)
+        self.assertIn('<label for="ov-year">Jahr</label>', html)
+        self.assertIn('<label for="ov-label">Antwortmodell</label>', html)
+        self.assertIn('<option value="asc" selected>', html)
+        self.assertIn('<option value="auto" selected>', html)
+        self.assertIn('name="auto" value="1" checked', html)
+        self.assertIn('<input type="hidden" name="overview" value="1">', html)
+        table = html.split('<table class="ov-months">', 1)[1].split("</table>", 1)[0]
+        self.assertIn('<abbr title="Januar">Jan</abbr>', table)
+        self.assertIn('<abbr title="Dezember">Dez</abbr>', table)
+        row = table.split('<th scope="row">2024</th>', 1)[1].split("</tr>", 1)[0]
+        cells = row.split("<td")[1:]
+        self.assertEqual(len(cells), 13)
+        self.assertIn('<span class="ov-n">1</span>', cells[0])
+        self.assertIn("ov-zero", cells[1])
+        self.assertIn('class="ov-sum">1<', cells[12])
+        self.assertNotIn("ov-zero", cells[0])
+        self.assertIn('class="ov-l4" title="01.01.2024 · 1"', html)
+
+    def test_overview_english_months_by_year(self):
+        from chatatlas.language import language
+
+        token = language.set("en")
+        try:
+            html = self.view(overview="1")
+        finally:
+            language.reset(token)
+        self.assertIn('<abbr title="October">Oct</abbr>', html)
+        self.assertIn('<label for="ov-sort">Sort lists</label>', html)
+        self.assertIn("100.0%", html)
         self.assertIn("ChatGPT-Import", self.view(history="1"))
         html = self.view(settings="1")
         self.assertIn("demo-model", html)

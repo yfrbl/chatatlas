@@ -2,6 +2,8 @@
 
 ## 1.0.1 · Unreleased
 
+- Explore a bilingual demo about working habits and reusing personal context in Markdown.
+
 - Clear the archive from Settings after typing DELETE. Earlier desktop Git revisions remain. Server archives start a new history and retain the exclusion list.
 - Reject outdated confirmations and leave the archive unchanged when a new import has changed the revision.
 

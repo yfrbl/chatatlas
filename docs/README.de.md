@@ -4,7 +4,7 @@
 
 # ChatAtlas
 
-**The backup solution for ChatGPT**
+**Dein Wissen gehört dir. Eine Backup-App für ChatGPT.**
 
 [English](../README.md) · [Datenschutz](../SECURITY.md) · [Mitwirken](../CONTRIBUTING.md)
 
@@ -12,16 +12,13 @@
 
 ## Warum ChatAtlas?
 
-Wie bist du damals zu dieser Entscheidung gekommen? Oft steckt die Begründung in einem alten Chat. Mit ChatAtlas kannst du sie auch dann nachlesen, wenn du dich bei ChatGPT nicht mehr anmelden kannst.
+Du sicherst deine Fotos und Dokumente. Was ist mit den Ideen und Entscheidungen aus Jahren mit ChatGPT?
 
-- **Du bestimmst, wo deine Kopie liegt.** Du importierst deine Exporte lokal und brauchst dafür keinen weiteren Cloud-Dienst.
-- **Ein Stichwort reicht für die Suche.** Durchsuche mehrere Exporte auf einmal, auch wenn du den Chat-Titel oder das Datum vergessen hast.
-- **Frühere Antworten bleiben greifbar.** Hat sich ein Chat geändert, kannst du die ältere Fassung öffnen. Fehlt er im nächsten Export, bleibt die gespeicherte Kopie erhalten.
-- **Du kannst dein Wissen mitnehmen.** Öffne die Markdown-Dateien in deinem Lieblingseditor und verwende Lösungswege oder Code in anderen Projekten weiter.
+ChatAtlas legt deine importierten Unterhaltungen als Markdown-Dateien auf deiner eigenen Hardware ab. Du kannst sie ohne Zugang zu deinem Konto lesen, in anderen Anwendungen weiterverwenden und gezielt mit einem Agenten deiner Wahl teilen. Frühere Fassungen und die lokale Suche helfen dir, Entscheidungen nachzuvollziehen.
 
 ChatAtlas übernimmt nur die Inhalte deiner Importe. Exportiere regelmäßig, solange du Zugriff hast, und sichere dein Archiv separat.
 
-![Lokale Demo mit fiktivem Chat über Astrofotografie](images/archive-light.png)
+![Ein fiktiver Chat über eine Arbeitswoche mit freiem Freitag](images/archive-light.png)
 
 Mit `uv run --locked chatatlas demo` im Projektordner kannst du zehn erfundene Chats ausprobieren. Die Demo läuft schreibgeschützt und verwendet keine privaten Exporte. Mit Ctrl+C beenden.
 

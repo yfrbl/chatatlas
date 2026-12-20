@@ -4,11 +4,13 @@
 
 # ChatAtlas
 
-**The backup solution for ChatGPT**
+**Take your knowledge home.**
+
+**A backup app for ChatGPT.**
 
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![macOS and Linux](https://img.shields.io/badge/macOS_%C2%B7_Linux-24292f)](#quick-start)
-[![Local Git history](https://img.shields.io/badge/Git-local_history-167764?logo=git&logoColor=white)](#revisit-an-earlier-answer)
+[Local Markdown](#why-chatatlas)
 [Community License · review draft](LICENSE)
 
 [Try the demo](#quick-start) · [Compare with the export](#what-changes-after-your-second-export) · [Import](#import-your-first-backup) · [Privacy](#privacy-and-recovery) · [Deutsch](docs/README.de.md)
@@ -17,20 +19,27 @@
 
 ## Why ChatAtlas?
 
-Why did you make that decision six months ago? The reasoning may be buried in an old chat. With ChatAtlas, you can revisit it even if you can no longer sign in to ChatGPT.
+You back up your photos. Your documents. Your memories. What about years of conversations with AI?
 
-- **Choose where your copy lives.** Import your exports locally without uploading them to another cloud service.
-- **Search across exports.** Find an answer by keyword even if you forgot the chat title or when you asked.
-- **Revisit earlier answers.** Open a previous version of a changed chat. If a conversation disappears from a later export, your saved copy stays available.
-- **Take your work with you.** Open the Markdown files in your favorite editor and reuse solutions or code in other projects.
+ChatAtlas turns your ChatGPT exports into a private, local archive of readable Markdown files. Keep your conversations, preserve their history and reuse your knowledge wherever you want.
+
+**Your data. Your storage. Your choice.**
+
+[![ChatAtlas launch video](docs/images/launch.png)](https://chatatlas.yfio.dev)
+
+- **Own your AI history.** Read imported conversations even if you lose access to your account.
+- **Keep it on your own hardware.** Choose where your archive lives.
+- **Take it anywhere with Markdown.** Open a conversation in your editor or share selected files with an agent you trust.
+- **Preserve earlier versions.** Revisit changes across imports.
+- **Find what matters.** Search across your saved conversations.
 
 ChatAtlas only saves what you import. Export regularly while you have access and keep a separate backup of your archive.
 
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/archive-dark.png">
-  <img width="100%" src="docs/images/archive-light.png" alt="A fictional astrophotography chat with project folders, a shooting schedule and syntax-highlighted Python code.">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/en/archive-dark.png">
+  <img width="100%" src="docs/images/en/archive-light.png" alt="How I work, a fictional conversation about keeping Fridays free for family.">
 </picture>
 
 <sub>Actual viewer with fictional data. The viewer supports English and German. Your conversations keep their original language.</sub>
@@ -44,10 +53,12 @@ ChatAtlas follows your browser’s language preference. Switch between **English
 With [uv](https://docs.astral.sh/uv/) and Git 2.28+ installed, download or clone this repository and run the following command from its root.
 
 ```sh
-uv run --locked chatatlas demo
+uv run --locked chatatlas --lang en demo
 ```
 
-Open the local URL printed in your terminal. Press <kbd>⌘</kbd> + <kbd>K</kbd> or <kbd>Ctrl</kbd> + <kbd>K</kbd> and search for **Milchstraße**. The demo includes ten fictional chats and a Codex task. It runs in a temporary directory with imports and desktop metadata access disabled. Press <kbd>Ctrl</kbd> + <kbd>C</kbd> to close it and remove the demo archive.
+Open the local URL printed in your terminal. Press <kbd>⌘</kbd> + <kbd>K</kbd> or <kbd>Ctrl</kbd> + <kbd>K</kbd> and search for **Fridays**. The demo includes ten fictional chats and a Codex task. It runs in a temporary directory with imports and desktop metadata access disabled. Press <kbd>Ctrl</kbd> + <kbd>C</kbd> to close it and remove the demo archive.
+
+[Browse the English screenshots](docs/images/en/README.md)
 
 ## What changes after your second export?
 
@@ -67,21 +78,17 @@ The comparison refers to the bundled `index.html` viewer. Export contents and vi
 
 ### Revisit an earlier answer
 
-Open **History** on a chat that changed between imports. Choose a dated revision to read the earlier answer, then return to the current conversation. In this example, a revised photography schedule moves the Milky Way shoot from 22:00 to 23:45.
-
-![Switching between two local Git revisions of a fictional photography schedule.](docs/images/history.gif)
+Open **History** on a chat that changed between imports. Choose a dated revision to read the earlier answer, then return to the current conversation. For example, you can compare two drafts of a team handoff.
 
 ### Find the message you remember
 
 Search by a phrase from the answer, even if it never appeared in the title. Open a result to jump to the highlighted message. The arrows move between matching messages, including across pages in long conversations.
 
-![Searching for Milchstraße and jumping to the highlighted entry in a table.](docs/images/search.gif)
-
 ### Explore your archive
 
 | Activity and models | Codex sessions |
 | --- | --- |
-| [![Activity heatmap and monthly chat counts](docs/images/overview.png)](docs/images/overview.png) | [![A Codex task showing its prompt, Python reply and branch](docs/images/codex.png)](docs/images/codex.png) |
+| [![Activity heatmap and monthly chat counts](docs/images/en/overview.png)](docs/images/en/overview.png) | [![A Codex task showing its prompt, Python reply and branch](docs/images/en/codex.png)](docs/images/en/codex.png) |
 | Filter by year, compare projects and see which model answered when the export records an Auto resolution. | Search tasks across numbered Codex files. Read prompts, replies, code changes and branch details when available. |
 
 - **Chat reader** — Browse projects and archived chats. Copy code and tables, read formulas, inspect citations and expand images.

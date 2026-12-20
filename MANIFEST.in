@@ -2,7 +2,7 @@ include README.md LICENSE CHANGELOG.md CONTRIBUTING.md SECURITY.md uv.lock
 include docs/README.de.md docs/usage.md
 include docs/images/archive-light.png docs/images/archive-dark.png
 include docs/images/overview.png docs/images/codex.png
-include docs/images/search.gif docs/images/history.gif
+include docs/images/launch.png
 include tests/__init__.py
 global-exclude *.py[cod] *.sqlite* *.dat *.zip .DS_Store
 include NOTICE COMMERCIAL-LICENSE.md docs/server*.md
@@ -10,3 +10,4 @@ include docs/images/welcome-*.png docs/images/select-*.png docs/images/chatatlas
 include Dockerfile .dockerignore compose.yaml RELEASE-READINESS.md
 recursive-include packaging/umbrel *.md *.yml *.sh *.svg *.png .gitkeep
 include scripts/prepare-umbrel.py scripts/smoke-server.py
+recursive-include docs/images/en *.png *.md

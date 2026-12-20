@@ -300,6 +300,61 @@ function complete(result, elapsed) {
     disable(false);
     show(5);
 }
+// Keep one worker available for progress and another for normal browsing.
+async function sendZip(file, req, failed) {
+    const controller = new AbortController();
+    let key;
+    try {
+        const response = await fetch("upload", {
+            method: "POST",
+            headers: {"X-Zip-Size": String(file.size)},
+        });
+        if (!response.ok) throw new Error();
+        const session = await response.json();
+        key = session.key;
+        const size = session.part;
+        const loaded = Array(Math.ceil(file.size / size)).fill(0);
+        let next = 0;
+        async function worker() {
+            while (next < loaded.length && !controller.signal.aborted) {
+                const index = next++;
+                const part = file.slice(index * size, (index + 1) * size);
+                await new Promise((resolve, reject) => {
+                    const xhr = new XMLHttpRequest();
+                    xhr.open("POST", "upload");
+                    xhr.setRequestHeader("X-Upload-Key", key);
+                    xhr.setRequestHeader("X-Part", String(index));
+                    const stop = () => xhr.abort();
+                    controller.signal.addEventListener("abort", stop);
+                    xhr.upload.onprogress = (event) => {
+                        loaded[index] = event.loaded;
+                        req.upload.onprogress({
+                            loaded: loaded.reduce((a, b) => a + b, 0),
+                            total: file.size, lengthComputable: true,
+                        });
+                    };
+                    xhr.onloadend = () => {
+                        controller.signal.removeEventListener("abort", stop);
+                        if (xhr.status === 204) resolve();
+                        else reject(new Error());
+                    };
+                    xhr.send(part);
+                });
+            }
+        }
+        await Promise.all(Array.from({length: 4}, worker));
+        req.setRequestHeader("X-Upload-Key", key);
+        req.upload.onload();
+        req.send();
+    } catch {
+        controller.abort();
+        if (key) fetch("upload", {method:"POST", headers:{
+            "X-Upload-Key":key, "X-Upload-Cancel":"1",
+        }}).catch(() => {});
+        failed(tr("js_connection_interrupted_check_your_archive"));
+    }
+}
+
 function follow(resume = false) {
     if (!resume && !native && !items.length) return;
 
@@ -409,6 +464,9 @@ function follow(resume = false) {
         bar.removeAttribute("value");
         req.send();
         if (!onServer) setTimeout(poll, 150);
+    } else if (onServer && items.length === 1 && !items[0].path &&
+               items[0].file.size >= 32 * 1048576 && /\.zip$/i.test(items[0].file.name)) {
+        sendZip(items[0].file, req, failed);
     } else req.send(new Blob([manifest, ...items.map((r) => r.file)]));
 }
 

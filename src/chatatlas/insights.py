@@ -10,7 +10,7 @@ from pathlib import Path
 from urllib.parse import urlencode
 
 from .archive import git
-from .language import tr
+from .language import language, tr
 
 
 def link(**kwargs):
@@ -142,18 +142,114 @@ def metrics(path, mtime, size):
     return n, counts, str(data.get("default_model_slug") or "")
 
 
+def num(value):
+    text = f"{value:,}"
+    return text.replace(",", ".") if language.get() == "de" else text
+
+
+def percent(share):
+    text = f"{share:.1%}"
+    return text.replace(".", ",").replace("%", " %") if language.get() == "de" else text
+
+
+def card(title, body, note="", wide=False):
+    slug = re.sub(r"\W+", "-", title.casefold()).strip("-")
+    sub = f'<p class="ov-note">{note}</p>' if note else ""
+    return (
+        f'<section class="ov-card{" ov-wide" if wide else ""}" aria-labelledby="ov-{slug}">'
+        f'<h2 id="ov-{slug}">{h(title)}</h2>{sub}{body}</section>'
+    )
+
+
 def bars(title, counts, sort="count"):
     rows = list(counts.items())
     if sort == "count":
-        rows.sort(key=lambda pair: -pair[1])
+        rows.sort(key=lambda pair: (-pair[1], pair[0]))
     else:
         rows.sort(reverse=sort == "desc")
     total = sum(counts.values())
     top = max(counts.values(), default=1)
-    out = f"<h2>{h(title)}</h2>"
+    if not rows:
+        return card(title, tr("small_no_data_for_this_selection_small"))
+    body = '<ol class="ov-bars">'
     for label, value in rows:
-        out += f'<div class="bar"><span>{h(label)}</span><meter min="0" max="{top}" value="{value}"></meter><b>{value:,}</b><small>{value / total:.1%}</small></div>'
-    return out if rows else out + tr("small_no_data_for_this_selection_small")
+        body += (
+            f'<li><span class="ov-label" title="{h(label)}">{h(label)}</span>'
+            f'<span class="ov-track" aria-hidden="true"><span style="width:{100 * value / top:.1f}%"></span></span>'
+            f"<b>{num(value)}</b><small>{percent(value / total)}</small></li>"
+        )
+    return card(title, body + "</ol>")
+
+
+def month_chart(days):
+    months = Counter()
+    for d, count in days.items():
+        months[(d.year, d.month)] += count
+    if not months:
+        return card(
+            tr("conversations_per_month"),
+            tr("small_no_data_for_this_selection_small"),
+            wide=True,
+        )
+    short = tr("overview_month_short").split(",")
+    long = tr("overview_month_long").split(",")
+    peak = max(months.values())
+    head = "".join(
+        f'<th scope="col"><abbr title="{h(full)}">{h(name)}</abbr></th>'
+        for name, full in zip(short, long)
+    )
+    body = ""
+    for year in sorted({y for y, _ in months}):
+        cells = ""
+        for month in range(1, 13):
+            value = months[(year, month)]
+            level = value / peak if value else 0
+            zero = "" if value else ' class="ov-zero"'
+            cells += (
+                f'<td{zero} style="--v:{level:.3f}">'
+                f'<span class="ov-col" aria-hidden="true"></span>'
+                f'<span class="ov-n">{num(value)}</span></td>'
+            )
+        total = sum(months[(year, m)] for m in range(1, 13))
+        body += f'<tr><th scope="row">{year}</th>{cells}<td class="ov-sum">{num(total)}</td></tr>'
+    table = (
+        f'<div class="ov-scroll" role="region" tabindex="0" aria-label="{h(tr("conversations_per_month"))}">'
+        f'<table class="ov-months"><caption class="ov-sr">{h(tr("conversations_per_month"))}</caption>'
+        f'<thead><tr><th scope="col"><span class="ov-sr">{tr("year")}</span></th>{head}'
+        f'<th scope="col">{tr("overview_total")}</th></tr></thead>'
+        f"<tbody>{body}</tbody></table></div>"
+    )
+    return card(
+        tr("conversations_per_month"), table, tr("overview_months_note"), wide=True
+    )
+
+
+def heatmap(days):
+    if not days:
+        return ""
+    last = max(days)
+    first = last - timedelta(days=357 + last.weekday())
+    peak = max(days.values())
+    cells = ""
+    for n in range((last - first).days + 1):
+        d = first + timedelta(days=n)
+        value = days[d]
+        step = 0 if not value else min(4, 1 + int(3 * value / peak))
+        cells += f'<i class="ov-l{step}" title="{d.strftime(tr("y_m_d"))} · {num(value)}"></i>'
+    legend = (
+        f'<p class="ov-legend" aria-hidden="true">{tr("overview_less")}'
+        + "".join(f'<i class="ov-l{s}"></i>' for s in range(5))
+        + f"{tr('overview_more')}</p>"
+    )
+    note = (
+        f"{tr('overview_activity_note')} · {first.strftime(tr('y_m_d'))} – "
+        f"{last.strftime(tr('y_m_d'))}"
+    )
+    body = (
+        f'<div class="ov-scroll"><div class="ov-heat" role="img" '
+        f'aria-label="{h(note)}">{cells}</div></div>{legend}'
+    )
+    return card(tr("overview_activity"), body, h(note), wide=True)
 
 
 def project_name(info):
@@ -197,61 +293,64 @@ def dashboard(root, m, args):
             sessions += 1
             messages += len(turns)
     sort = args.get("sort", "count")
-    out = f'<h1>{tr("overview")}</h1><form class="tools"><select name="year" aria-label="{tr("year")}"><option value="">{tr("all_years")}</option>'
-    for y in sorted(years, reverse=True):
-        out += f"<option {'selected' if year == y else ''}>{y}</option>"
-    out += tr("select_select_name_sort_aria_label_sort_order")
-    for key, label in (
-        ("count", tr("most_frequent_first")),
-        ("asc", tr("ascending")),
-        ("desc", tr("descending")),
-    ):
-        out += f'<option value="{key}" {"selected" if sort == key else ""}>{label}</option>'
-    out += f'</select><select name="label" aria-label="{tr("reply_model")}"><option value="">{tr("all_reply_models")}</option>'
-    for label in sorted({k for k, _ in replies}):
-        out += f"<option {'selected' if args.get('label') == label else ''}>{h(label)}</option>"
-    out += (
-        '</select><label><input type="checkbox" name="auto" value="1" '
-        + ("checked" if args.get("auto") else "")
-        + f'> {tr("only_resolved_models")}</label><button>{tr("apply")}</button><input type="hidden" name="overview" value="1"></form>'
+    if sort not in ("count", "asc", "desc"):
+        sort = "count"
+
+    def field(name, label, options, current):
+        opts = "".join(
+            f'<option value="{h(value)}"{" selected" if current == value else ""}>{h(text)}</option>'
+            for value, text in options
+        )
+        return (
+            f'<div class="ov-field"><label for="ov-{name}">{label}</label>'
+            f'<select id="ov-{name}" name="{name}">{opts}</select></div>'
+        )
+
+    out = (
+        f'<div class="ov"><header class="ov-head"><h1>{tr("overview")}</h1>'
+        f'<p class="ov-note">{tr("current_conversations_and_codex_tasks_by_start_date_in")}</p></header>'
+        f'<form class="ov-filters" aria-label="{tr("overview_filters")}">'
+        f'<fieldset><legend class="ov-sr">{tr("overview_filters")}</legend>'
+        + field(
+            "year",
+            tr("year"),
+            [("", tr("all_years"))] + [(y, y) for y in sorted(years, reverse=True)],
+            year,
+        )
+        + field(
+            "label",
+            tr("reply_model"),
+            [("", tr("all_reply_models"))]
+            + [(k, k) for k in sorted({k for k, _ in replies})],
+            args.get("label", ""),
+        )
+        + field(
+            "sort",
+            tr("overview_sort"),
+            [
+                ("count", tr("most_frequent_first")),
+                ("asc", tr("ascending")),
+                ("desc", tr("descending")),
+            ],
+            sort,
+        )
+        + '<div class="ov-field ov-check"><label><input type="checkbox" name="auto" value="1"'
+        + (" checked" if args.get("auto") else "")
+        + f"> {tr('only_resolved_models')}</label></div>"
+        + f'<button type="submit">{tr("apply")}</button>'
+        + '<input type="hidden" name="overview" value="1"></fieldset></form>'
     )
     out += (
-        '<div class="numbers">'
+        '<dl class="ov-stats">'
         + "".join(
-            f"<div><small>{title}</small><strong>{value:,}</strong></div>"
+            f"<div><dt>{title}</dt><dd>{num(value)}</dd></div>"
             for title, value in (
                 ("Chats", chats),
                 (tr("codex_tasks"), sessions),
                 (tr("messages"), messages),
             )
         )
-        + "</div>"
-    )
-    out += (
-        f"<small>{tr('current_conversations_and_codex_tasks_by_start_date_in')}</small>"
-    )
-    if days:
-        last = max(days)
-        first = last - timedelta(days=357 + last.weekday())
-        out += (
-            tr("h2_activity_h2_p_chats_and_tasks_started")
-            + first.strftime(tr("y_m_d"))
-            + " – "
-            + last.strftime(tr("y_m_d"))
-            + '</p><div class="heat">'
-        )
-        peak = max(days.values())
-        for n in range((last - first).days + 1):
-            d = first + timedelta(days=n)
-            out += f'<i title="{d.isoformat()} · {days[d]}" style="opacity:{0.09 if not days[d] else 0.3 + 0.7 * days[d] / peak:.2f}"></i>'
-        out += "</div>"
-    months = Counter()
-    for d, count in days.items():
-        months[d.strftime("%Y-%m")] += count
-    out += (
-        bars(tr("conversations_per_month"), months, sort)
-        + bars(tr("chats_by_project"), projects, sort)
-        + bars(tr("default_model_per_chat"), defaults, sort)
+        + "</dl>"
     )
     split = Counter()
     for (label, resolved), n in replies.items():
@@ -259,8 +358,18 @@ def dashboard(root, m, args):
             continue
         if not args.get("auto") or resolved:
             split[label + (" → " + resolved if resolved else "")] += n
-    out += bars(tr("chatgpt_replies_by_model"), split, sort)
-    return out + tr("p_a_class_pill_href_history_1_view_storage_history_a_p")
+    out += (
+        '<div class="ov-grid">'
+        + month_chart(days)
+        + heatmap(days)
+        + bars(tr("chats_by_project"), projects, sort)
+        + bars(tr("default_model_per_chat"), defaults, sort)
+        + bars(tr("chatgpt_replies_by_model"), split, sort)
+        + "</div>"
+    )
+    return (
+        out + tr("p_a_class_pill_href_history_1_view_storage_history_a_p") + "</div>"
+    )
 
 
 PREFS = {

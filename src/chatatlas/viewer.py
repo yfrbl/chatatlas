@@ -93,6 +93,25 @@ def create_app(
                 lock.release()
 
     if server:
+        from .transfer import ZipTransfer
+
+        transfer = ZipTransfer(root.parent)
+
+        @app.post("/upload")
+        def upload():
+            if demo or request.headers.get("Origin") != g.origin:
+                abort(403)
+            key = request.headers.get("X-Upload-Key", "")
+            if key:
+                if request.headers.get("X-Upload-Cancel") == "1":
+                    return transfer.cancel(key)
+                return transfer.write(key, request.headers.get("X-Part", -1, type=int))
+            if lock.locked():
+                abort(409)
+            try:
+                return transfer.begin(request.headers.get("X-Zip-Size", 0, type=int))
+            except (ValueError, OSError):
+                return {"error": tr("server_space")}, 507
 
         @app.get("/healthz")
         def health():
@@ -181,8 +200,10 @@ def create_app(
             and request.is_json
         )
         token = request.headers.get("X-Folder-Token")
+        upload_key = request.headers.get("X-Upload-Key") if server else None
         importing = request.path == prefix + "import" and (
             token
+            or upload_key
             or request.headers.get("X-Export-Sizes")
             or request.headers.get("X-Manifest-Length")
         )
@@ -275,7 +296,9 @@ def create_app(
                     job.clear()
                     job.update(running=True)
                     try:
-                        if paths is None:
+                        if upload_key:
+                            paths = transfer.finish(upload_key, Path(temp.name))
+                        elif paths is None:
                             paths = unpack(
                                 Path(temp.name),
                                 request.headers,

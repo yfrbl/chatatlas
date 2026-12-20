@@ -9,7 +9,7 @@ ChatAtlas
 https://github.com/yfrbl/chatatlas
 
 ## What would you use it for?
-Keep a private, searchable copy of my ChatGPT conversations and Codex sessions on my Umbrel. Compare exports, revisit earlier answers and browse media without an API key or a hosted database.
+Back up my ChatGPT conversations to hardware I control. I can read my saved conversations without signing in to ChatGPT and reuse individual Markdown files in other tools.
 
 ## Are you a developer or maintainer?
 Yes
