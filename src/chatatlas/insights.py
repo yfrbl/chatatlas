@@ -196,7 +196,7 @@ def month_chart(days):
     peak = max(months.values())
     head = "".join(
         f'<th scope="col"><abbr title="{h(full)}">{h(name)}</abbr></th>'
-        for name, full in zip(short, long)
+        for name, full in zip(short, long, strict=True)
     )
     body = ""
     for year in sorted({y for y, _ in months}):
@@ -367,9 +367,7 @@ def dashboard(root, m, args):
         + bars(tr("chatgpt_replies_by_model"), split, sort)
         + "</div>"
     )
-    return (
-        out + tr("p_a_class_pill_href_history_1_view_storage_history_a_p") + "</div>"
-    )
+    return out + tr("p_a_class_pill_href_history_1_view_storage_history_a_p") + "</div>"
 
 
 PREFS = {

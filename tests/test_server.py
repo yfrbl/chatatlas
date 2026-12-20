@@ -48,18 +48,33 @@ class ServerTest(unittest.TestCase):
         body = buf.getvalue()
         with patch("chatatlas.transfer.PART", 128):
             start = {**self.origin, "X-Zip-Size": str(len(body))}
-            self.assertEqual(self.client.post("/upload", headers={"X-Zip-Size": "3"}).status_code, 403)
+            self.assertEqual(
+                self.client.post("/upload", headers={"X-Zip-Size": "3"}).status_code,
+                403,
+            )
             key = self.client.post("/upload", headers=start).json["key"]
             auth = {**self.origin, "X-Upload-Key": key}
-            self.assertEqual(self.client.post("/upload", headers=start).status_code, 409)
+            self.assertEqual(
+                self.client.post("/upload", headers=start).status_code, 409
+            )
             headers = {**auth, "X-Part": "0"}
-            self.assertEqual(self.client.post("/upload", headers=headers, data=b"x").status_code, 400)
+            self.assertEqual(
+                self.client.post("/upload", headers=headers, data=b"x").status_code, 400
+            )
             self.assertEqual(self.client.post("/import", headers=auth).status_code, 409)
             for offset in reversed(range(0, len(body), 128)):
-                res = self.client.post("/upload", headers={**auth, "X-Part": str(offset // 128)},
-                                       data=body[offset:offset+128])
+                res = self.client.post(
+                    "/upload",
+                    headers={**auth, "X-Part": str(offset // 128)},
+                    data=body[offset : offset + 128],
+                )
                 self.assertEqual(res.status_code, 204)
-            self.assertEqual(self.client.post("/upload", headers=headers, data=body[:128]).status_code, 409)
+            self.assertEqual(
+                self.client.post(
+                    "/upload", headers=headers, data=body[:128]
+                ).status_code,
+                409,
+            )
             self.assertEqual(self.client.post("/import", headers=auth).status_code, 202)
             self.assertEqual(self.wait()["result"]["count"], 1)
             self.assertEqual(self.client.post("/import", headers=auth).status_code, 403)

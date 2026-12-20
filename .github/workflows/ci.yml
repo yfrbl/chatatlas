@@ -28,15 +28,19 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: ${{ matrix.python }}
-      - run: uv sync --locked
+      - run: uv sync --locked --extra server
       - name: Check formatting and lint
         if: matrix.os == 'ubuntu-latest' && matrix.python == '3.14'
         run: |
           uvx ruff@0.17.8 format --check .
           uvx ruff@0.17.8 check .
-      - run: uv run --locked python -m unittest discover -v
+      - run: uv run --locked --extra server python -m unittest discover -v
       - name: Build and verify the installed wheel
         run: |
+          if [ "$RUNNER_OS" = Linux ]; then
+            docker compose config --quiet
+            sh packaging/umbrel/verify-compose.sh
+          fi
           uv build
           uv venv "$RUNNER_TEMP/wheel-env"
           uv pip install --python "$RUNNER_TEMP/wheel-env/bin/python" dist/*.whl

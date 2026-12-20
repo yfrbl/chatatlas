@@ -44,15 +44,15 @@ Am rechten Rand der Seitenleiste lässt sich die Breite mit der Maus oder mit de
 
 ## Docker und Umbrel
 
-**ChatAtlas 1.0.1 · Docker** Starte im Projektordner
+**ChatAtlas 1.0.2 · Docker** Starte im Projektordner
 `docker compose up --build -d` und öffne [ChatAtlas](http://127.0.0.1:8080/).
 Die lokale Docker-Variante ist für einen vertrauenswürdigen Rechner gedacht.
 Sie hat keine Anmeldung. Auf dem Server teilen alle Berechtigten ein Archiv.
 [Serverbetrieb und Wiederherstellung](server.de.md) · [Umbrel-Paketentwurf](../packaging/umbrel/README.md)
 
-Entwickelt von **Yannic Fraebel**. Der [Lizenzentwurf](../LICENSE) sieht
-private und betriebsinterne Nutzung vor. Die rechtliche Freigabe und
-Einreichung bei Umbrel stehen noch aus.
+Entwickelt von **Yannic Fraebel**. Die [Community License](../LICENSE) erlaubt
+private und betriebsinterne Nutzung. Hosting für Dritte und Weiterverkauf
+erfordern eine schriftliche Vereinbarung. Die Einreichung bei Umbrel steht aus.
 
 ## Import im Browser
 

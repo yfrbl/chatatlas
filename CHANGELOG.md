@@ -1,13 +1,20 @@
 # ChatAtlas changelog
 
-## 1.0.1 · Unreleased
+## 1.0.2 · Release candidate
+
+- Import project folders and keep chats linked. Review name suggestions generated locally from chat titles.
+- Browse monthly activity by year and compare model usage.
+- Upload large ZIP files in parallel on a self-hosted server.
+- Explore the English gallery with fictional data and reuse Markdown in other apps.
+
+## 1.0.1 · Private candidate
 
 - Explore a bilingual demo about working habits and reusing personal context in Markdown.
 
 - Clear the archive from Settings after typing DELETE. Earlier desktop Git revisions remain. Server archives start a new history and retain the exclusion list.
 - Reject outdated confirmations and leave the archive unchanged when a new import has changed the revision.
 
-## 1.0.0 · Unreleased
+## 1.0.0 · Private candidate
 
 - Use the ChatAtlas name and app ID for the Umbrel package.
 - Localize author, licensing and server import labels in German and English.

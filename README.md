@@ -11,9 +11,9 @@
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![macOS and Linux](https://img.shields.io/badge/macOS_%C2%B7_Linux-24292f)](#quick-start)
 [Local Markdown](#why-chatatlas)
-[Community License · review draft](LICENSE)
+[Community License 1.0](LICENSE)
 
-[Try the demo](#quick-start) · [Compare with the export](#what-changes-after-your-second-export) · [Import](#import-your-first-backup) · [Privacy](#privacy-and-recovery) · [Deutsch](docs/README.de.md)
+[Try the demo](#quick-start) · [Compare with the export](#what-changes-after-your-second-export) · [Import](#import-your-first-backup) · [Privacy & Security](#privacy--security) · [Deutsch](docs/README.de.md)
 
 </div>
 
@@ -25,7 +25,7 @@ ChatAtlas turns your ChatGPT exports into a private, local archive of readable M
 
 **Your data. Your storage. Your choice.**
 
-[![ChatAtlas launch video](docs/images/launch.png)](https://chatatlas.yfio.dev)
+[![ChatAtlas launch video](docs/images/launch.png)](https://chatatlas.yfio.dev/#demo)
 
 - **Own your AI history.** Read imported conversations even if you lose access to your account.
 - **Keep it on your own hardware.** Choose where your archive lives.
@@ -58,7 +58,13 @@ uv run --locked chatatlas --lang en demo
 
 Open the local URL printed in your terminal. Press <kbd>⌘</kbd> + <kbd>K</kbd> or <kbd>Ctrl</kbd> + <kbd>K</kbd> and search for **Fridays**. The demo includes ten fictional chats and a Codex task. It runs in a temporary directory with imports and desktop metadata access disabled. Press <kbd>Ctrl</kbd> + <kbd>C</kbd> to close it and remove the demo archive.
 
-[Browse the English screenshots](docs/images/en/README.md)
+### From a project to a Markdown file
+
+| Keep related chats together | Reuse a conversation in your editor |
+| --- | --- |
+| [![Work routines project](docs/images/en/projects.png)](docs/images/en/projects.png) | [![A short Markdown conversation in VS Code](docs/images/en/code.webp)](docs/images/en/code.webp) |
+
+[Browse all 17 English examples](docs/images/en/README.md)
 
 ## What changes after your second export?
 
@@ -75,6 +81,10 @@ The viewer included in a ChatGPT export is useful for exploring a single snapsho
 | Keep items out of future imports | Each export reflects its own contents | Remember local chat and media deletions in the archive |
 
 The comparison refers to the bundled `index.html` viewer. Export contents and viewer features vary by version. Both viewers can show statistics and Codex sessions when the relevant data is present.
+
+### Download one conversation
+
+Open a chat and select the download icon to the right of its title. **Download chat as Markdown** saves the displayed conversation, including the selected revision or alternative, as a single `.md` file. Attachments stay in the archive. Review the file before sharing it with another tool.
 
 ### Revisit an earlier answer
 
@@ -100,16 +110,16 @@ Search by a phrase from the answer, even if it never appeared in the title. Open
 
 ## Docker and Umbrel
 
-**ChatAtlas 1.0.1 · Docker** Run `docker compose up --build -d`
+**ChatAtlas 1.0.2 · Docker** Run `docker compose up --build -d`
 from this checkout and open [localhost](http://127.0.0.1:8080/).
 The local Docker profile is for a trusted computer. It has no login.
 Server imports send the export to the host. Anyone with access shares the archive.
 See [backup and recovery](docs/server.md) and [Umbrel packaging](packaging/umbrel/README.md).
 The Umbrel submission has not been sent.
 
-Created by **Yannic Fraebel**. The proposed [Community License](LICENSE)
+Created by **Yannic Fraebel**. The [Community License](LICENSE)
 covers personal and internal business use. See [commercial permissions](COMMERCIAL-LICENSE.md).
-The draft is pending approval.
+Hosting for third parties and resale require written permission.
 
 ## Import your first backup
 
@@ -160,7 +170,15 @@ In desktop mode Flask serves a single archive on the loopback interface. Jinja r
 
 See [viewer architecture](CONTRIBUTING.md#viewer-architecture) for implementation details.
 
-## Privacy and recovery
+## Privacy & Security
+
+- **Desktop** runs on your computer. Imports do not send conversations to an AI service. To skip matching project metadata against local desktop app databases, set `CHATGPT_ARCHIVE_APP_SYNC=0`.
+- **Server** uploads go to the host you choose. Everyone with access can read, import and delete data in the shared archive. Keep the standalone port on loopback and require authentication at the proxy.
+- **Markdown** is portable. Check attachments and remote image links before opening files in another tool. Only share the context you intend to disclose.
+
+Read the [security policy](SECURITY.md) for trust boundaries and private reporting.
+
+### Backup and recovery
 
 > [!WARNING]
 > **Keep the data archive private and outside this source repository.** Chats, attachments and previous revisions are stored in plaintext. Check whether your Documents folder syncs to a cloud service. Never publish your archive or share the local viewer URL.
@@ -192,6 +210,6 @@ Some generated images are listed in metadata without a corresponding file. Other
 
 ---
 
-[Usage and troubleshooting](docs/usage.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md) · [License draft](LICENSE)
+[Usage and troubleshooting](docs/usage.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md) · [License](LICENSE)
 
 Created by **Yannic Fraebel**. Independent project, unaffiliated with OpenAI.

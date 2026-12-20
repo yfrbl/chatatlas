@@ -1635,3 +1635,35 @@ main .ov-head {
     color: var(--bg);
 }
 #project-names button:disabled { opacity: .5; cursor: default; }
+
+.project-item {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+}
+.project-item .row { min-width: 0; }
+.edit-project { color: var(--muted); }
+.edit-project svg { width: 16px; height: 16px; stroke-width: 1.8; }
+.edit-project:hover, .edit-project:focus-visible { color: var(--fg); }
+#rename-project { width: min(94vw, 420px); }
+#rename-project form {
+    display: grid;
+    gap: 16px;
+    padding: 22px;
+    border: 0;
+}
+#rename-project h2 { margin: 0; font-size: 19px; }
+#rename-project input {
+    display: block;
+    margin-top: 8px;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+}
+#rename-project input:focus { border-color: var(--fg); }
+#rename-project output:empty { display: none; }
+#rename-project footer { padding: 0; justify-content: flex-end; height: auto; }
+#rename-project button { padding: 9px 16px; border-radius: 24px; }
+#rename-project button:hover { background: var(--hover); }
+#rename-project button[type=submit] { background: var(--fg); color: var(--bg); }
+#rename-project button:disabled { opacity: .45; cursor: default; }

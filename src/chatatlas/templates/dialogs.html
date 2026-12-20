@@ -2,3 +2,18 @@
     <div class="results" id="suggestions" aria-live="polite"><small>{{ tr("recently_updated") }}</small>{% for chat in ordered[:8] %}{{ row(chat, true) }}{% endfor %}</div></dialog>
     <dialog id="reader"><form method="dialog"><strong></strong><button aria-label="{{ tr("close") }}">✕</button></form><div></div></dialog>
     <dialog id="confirm-delete"><h2></h2><strong></strong><p></p><label hidden>{{ tr("clear_type") }}<input type="text" autocomplete="off" spellcheck="false" maxlength="6"></label><p class="single-note">{{ tr("future_imports_will_skip_this_item_previous_git_revisi") }}</p><div role="alert"></div><footer><button autofocus>{{ tr("cancel") }}</button><button class="confirm">{{ tr("delete_permanently") }}</button></footer></dialog>
+{% if project_revision %}
+<dialog id="rename-project" aria-labelledby="rename-title">
+  <form data-revision="{{ project_revision }}">
+    <h2 id="rename-title">{{ tr("rename_project") }}</h2>
+    <label>{{ tr("name_placeholder") }} <small hidden>{{ tr("name_suggested") }}</small>
+      <input type="text" required maxlength="200" autocomplete="off" autofocus>
+    </label>
+    <output role="status"></output>
+    <footer>
+      <button type="button">{{ tr("cancel") }}</button>
+      <button type="submit">{{ tr("save_project") }}</button>
+    </footer>
+  </form>
+</dialog>
+{% endif %}

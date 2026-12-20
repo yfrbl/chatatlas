@@ -838,6 +838,11 @@ def apply_projects(root, projects, *, names_only=False):
         stage = Path(tmp)
         for pid, project in projects.items():
             name = project["name"]
+            if names_only and project.get("alias"):
+                # A name-only export has no stable provider ID. Keep the original
+                # grouping key for reimports and store the local label separately.
+                m.setdefault("project_aliases", {})[pid] = name
+                continue
             m["projects"][pid] = name
             if names_only:
                 m.setdefault("project_name_overrides", {})[pid] = name
@@ -854,11 +859,15 @@ def apply_projects(root, projects, *, names_only=False):
                 write(stage / folder / "metadata.json", dump(info))
                 for rel in ["conversation.md", *info["branches"]]:
                     path = folder / rel
-                    header, sep, body = (root / path).read_bytes().partition(b"\n---\n\n")
+                    header, sep, body = (
+                        (root / path).read_bytes().partition(b"\n---\n\n")
+                    )
                     meta = json.loads(header.removeprefix(b"---\n"))
                     meta.update(project_id=pid, project=name)
                     (stage / path).parent.mkdir(parents=True, exist_ok=True)
-                    (stage / path).write_bytes(b"---\n" + dump(meta).rstrip().encode("utf-8") + sep + body)
+                    (stage / path).write_bytes(
+                        b"---\n" + dump(meta).rstrip().encode("utf-8") + sep + body
+                    )
         save_catalog(stage, m)
         for file in stage.rglob("*"):
             if file.is_file():

@@ -17,4 +17,4 @@ Yes
 ## Anything else we should know?
 I am the original developer, Yannic Fraebel. ChatAtlas includes an English and German browser setup guide, incremental imports, Git history and SQLite full-text search. Our Linux container supports AMD64 and ARM64. The app uses a single shared archive. We intend to keep Umbrel proxy authentication enabled.
 
-The proposed source-available license permits personal and internal business use and specifically permits the official Umbrel store to package, distribute and update the app. Would that licensing model be acceptable? I can provide a tested container, packaging notes and synthetic screenshots for review.
+The source-available license permits personal and internal business use and specifically permits the official Umbrel store to package, distribute and update the app. Would that licensing model be acceptable? I can provide a tested container, packaging notes and synthetic screenshots for review.

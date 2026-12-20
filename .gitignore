@@ -39,3 +39,6 @@ file_*
 # Local release material
 /release-private/
 *.oci.tar
+
+# Local Astro website, deployed separately
+/landing/

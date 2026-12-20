@@ -3,11 +3,13 @@
 import re
 from collections import Counter
 
-_STOP = set("""
+_STOP = set(
+    """
 and are can for from how into my the this that what with your you about new chat
 auf aus bei das dem den der des die ein eine einer einen einem für ich im ist mit
 mein meine nach nicht oder und von wie zum zur über was kann bitte erstellen
-""".split())
+""".split()
+)
 
 
 def suggest_title(chats):
@@ -19,7 +21,11 @@ def suggest_title(chats):
     for chat in chats:
         title = " ".join((chat.get("title") or "").split())
         if not title.isprintable() or title.casefold() in {
-            "", "ohne titel", "untitled", "new chat", "neuer chat"
+            "",
+            "ohne titel",
+            "untitled",
+            "new chat",
+            "neuer chat",
         }:
             continue
         titles.append(title)
@@ -32,9 +38,16 @@ def suggest_title(chats):
             labels.setdefault(key, word)
             tokens.append(key)
         words.update(dict.fromkeys((w for w in tokens if w), 1))
-        pairs.update(dict.fromkeys(
-            ((a, b) for a, b in zip(tokens, tokens[1:]) if a and b and a != b), 1
-        ))
+        pairs.update(
+            dict.fromkeys(
+                (
+                    (a, b)
+                    for a, b in zip(tokens, tokens[1:], strict=False)
+                    if a and b and a != b
+                ),
+                1,
+            )
+        )
     if not titles:
         return ""
     if pairs:

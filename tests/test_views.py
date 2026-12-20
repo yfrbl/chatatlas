@@ -4,8 +4,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from chatatlas.archive import convert, load
+from chatatlas.archive import convert, git, load
 from chatatlas.ui import page
+from chatatlas.viewer import create_app
 
 
 def fixture(base):
@@ -95,6 +96,56 @@ class Views(unittest.TestCase):
             .split("<section>", 1)[1]
             .rsplit("</section>", 1)[0]
         )
+
+    def test_markdown_download(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            root = fixture(base)
+            folder = root / load(root)["chats"]["chat"]["folder"]
+            previous = (folder / "conversation.md").read_bytes()
+            revision = git(root, "rev-parse", "HEAD")
+            source = base / "input" / "conversations.json"
+            chats = json.loads(source.read_text())
+            chat = chats[0]
+            chat["title"] = "Prüfung / Archiv"
+            nodes = chat["mapping"]
+            nodes["alternative"] = json.loads(json.dumps(nodes["64"]))
+            nodes["64"]["message"]["content"]["parts"] = ["Updated text"]
+            source.write_text(json.dumps(chats))
+            with patch("chatatlas.archive.sync_projects", return_value=""):
+                convert(root, [source.parent], False)
+            alternate = load(root)["chats"]["chat"]["branches"][0]
+            for server in (False, True):
+                app = create_app(root, server=server, default_language="en")
+                prefix = app.config["ARCHIVE_PREFIX"]
+                client = app.test_client()
+
+                def get(path, client=client, prefix=prefix):
+                    return client.get(prefix + path, base_url="http://127.0.0.1")
+
+                self.assertIn("Download chat as Markdown", get("?id=chat").text)
+                self.assertNotIn("conversation.md?", get("?overview=1").text)
+                url = "conversation.md?id=chat"
+                response = get(url)
+                self.assertEqual(
+                    response.data, (folder / "conversation.md").read_bytes()
+                )
+                self.assertIn("attachment;", response.headers["Content-Disposition"])
+                self.assertIn("no-store", response.headers["Cache-Control"])
+                self.assertEqual(response.mimetype, "text/markdown")
+                self.assertEqual(get(url + "&version=" + revision).data, previous)
+                self.assertEqual(
+                    get(url + "&branch=1").data, (folder / alternate).read_bytes()
+                )
+                self.assertEqual(get(url + "&branch=-1").status_code, 400)
+                self.assertEqual(get(url + "&branch=bad").status_code, 400)
+                self.assertEqual(get(url + "&version=HEAD").status_code, 404)
+                self.assertEqual(get("conversation.md?id=../").status_code, 404)
+                if not server:
+                    self.assertEqual(
+                        client.get("/" + url, base_url="http://127.0.0.1").status_code,
+                        404,
+                    )
 
     def test_stats(self):
         html = self.view(overview="1")

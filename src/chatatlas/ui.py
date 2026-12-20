@@ -16,6 +16,7 @@ from .templates import render as render_view
 from .templates import trusted
 
 ICONS = {
+    "pencil": "M15 5l4 4M4 20l4.5-1L21 6.5a2.83 2.83 0 0 0-4-4L4.5 15 4 20Z",
     "atlas": "M5 19A9.8 9.8 0 1 1 10 21.6L3 22.5ZM12 2.25C6.8 6.7 6.8 16 12 21.75C17.2 16 17.2 6.7 12 2.25M2.2 12H21.8",
     "stats": "M4 20V10m8 10V4m8 16v-6",
     "code": "M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18",
@@ -25,6 +26,7 @@ ICONS = {
     "folder": "M2 7V5q0-2 2-2h6l3 3h7q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V7zm0 2h20",
     "search": "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6",
     "archive": "M3 4h18v5H3zM5 9v11h14V9M10 13h4",
+    "download": "M12 3v13m-5-5 5 5 5-5M3 16v3q0 2 2 2h14q2 0 2-2v-3",
     "upload": "M12 16V3m-5 5 5-5 5 5M3 15v4q0 2 2 2h14q2 0 2-2v-4",
     "library": "M4 4v16M9 4v16m5-15 6 14",
     "chat": "M4 17a9 9 0 1 1 4 3l-5 1z",
@@ -283,7 +285,10 @@ def conversation(root, i, args, m):
             for n, obj in enumerate(unplaced, 1)
         )
         meta += f'<div class="info"><strong>{tr("images_generated_in_this_chat")} ({len(unplaced)})</strong><p>{tr("the_export_does_not_link_these_images_to_a_specific_re")}</p><div class="message chat-images">{pictures}</div></div>'
-    return controls, meta + thread(turns, args)
+    label = tr("download_markdown")
+    query = url(id=cid, branch=branch, version=version if version in history else "")
+    download = f'<a class="icon" href="conversation.md{query}" download aria-label="{label}" title="{label}">{icon("download")}</a>'
+    return download + controls, meta + thread(turns, args)
 
 
 def details(info, turns):
@@ -432,6 +437,10 @@ def page(root, m, args, *, demo=False, suggestions=False):
         i["project_id"] for i in ordered if i["project_id"]
     }
     missing_names = [pid for pid in keys if pid in editable and names[pid] == pid]
+    aliases = set(keys) - editable
+    for pid in aliases:
+        names[pid] = m.get("project_aliases", {}).get(pid, pid)
+    editable.update(aliases)
     proposals = {pid: suggest_title(projects[pid]) for pid in missing_names}
     display = names.copy()
     for pid, proposal in proposals.items():
@@ -439,10 +448,11 @@ def page(root, m, args, *, demo=False, suggestions=False):
             f"{tr('name_suggested')} · {proposal}" if proposal else tr("name_unnamed")
         )
     # Keep suggestions out of the manifest, exports and Markdown.
-    if missing_names:
+    if missing_names or aliases:
         chats = {
-            key: dict(chat, display_project=display[chat["project_id"]])
-            if chat["project_id"] in proposals else chat
+            key: dict(chat, display_project=display[project_key(chat)])
+            if project_key(chat) in proposals or project_key(chat) in aliases
+            else chat
             for key, chat in chats.items()
         }
         m = dict(m, chats=chats)
@@ -451,8 +461,23 @@ def page(root, m, args, *, demo=False, suggestions=False):
 
     def project_row(pid):
         name = h(proposals.get(pid) or display[pid])
-        badge = f'<em class="suggested-name">{tr("name_suggested")}</em>' if proposals.get(pid) else ""
-        return f'<a class="row {"active" if active == pid else ""}" href="{url(project=pid)}">{icon("folder")}<span title="{h(display[pid])}">{name}{badge}</span><small>{len(projects[pid])}</small></a>'
+        badge = (
+            f'<em class="suggested-name">{tr("name_suggested")}</em>'
+            if proposals.get(pid)
+            else ""
+        )
+        link = f'<a class="row {"active" if active == pid else ""}" href="{url(project=pid)}">{icon("folder")}<span title="{h(display[pid])}">{name}{badge}</span><small>{len(projects[pid])}</small></a>'
+
+        if demo:
+            return link
+        label = h(f"{tr('rename_project')} · {display[pid]}")
+        value = proposals.get(pid, names[pid])
+        edit = (
+            f'<button type="button" class="icon edit-project" aria-label="{label}" '
+            f'title="{label}" data-key="{h(pid)}" data-name="{h(value)}" '
+            f'data-missing="{int(pid in proposals)}">{icon("pencil")}</button>'
+        )
+        return f'<div class="project-item">{link}{edit}</div>'
 
     def row(i, full=False):
         title = h(i["title"])
@@ -494,16 +519,17 @@ def page(root, m, args, *, demo=False, suggestions=False):
             lambda root, m, args: insights.settings(root, m),
         ),
     }
+    revision = git(root, "rev-parse", "HEAD") if editable and not demo else None
     if editable and not demo:
         views["names"] = (
             "folder",
             tr("manage_names"),
             lambda root, m, args: render_view(
                 "names",
-                revision=git(root, "rev-parse", "HEAD"),
+                revision=revision,
                 missing=missing_names,
                 proposals=proposals,
-                named=[pid for pid in keys if pid in editable and names[pid] != pid],
+                named=[pid for pid in keys if pid not in proposals],
                 names=names,
                 projects=projects,
             ),
@@ -561,6 +587,7 @@ def page(root, m, args, *, demo=False, suggestions=False):
         current=current,
         keys=keys,
         can_name=bool(editable) and not demo,
+        project_revision=revision,
         unnamed=len(missing_names),
         active=active,
         clear_revision=git(root, "rev-parse", "HEAD")

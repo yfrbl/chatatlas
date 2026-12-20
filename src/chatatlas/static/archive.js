@@ -44,6 +44,7 @@ function bindArchive(event) {
         if (e.key === "Escape") document.body.classList.remove("opened");
     };
     if ($("#project-names")) bindNames($("#project-names"));
+    if ($("#rename-project")) bindProjectEditor($("#rename-project"));
     const filter = $(".filter");
     if (filter) {
         const input = filter.querySelector("input");
@@ -484,21 +485,75 @@ function bindNames(form) {
         e.preventDefault();
         const names = changes();
         if (save.disabled) return;
-        save.disabled = true;
-        form.inert = true;
-        status.textContent = tr("js_names_saving");
-        try {
-            const res = await fetch("project-names", {
-                method: "POST",
-                headers: {"Content-Type": "application/json", "X-Project-Names": "1"},
-                body: JSON.stringify({revision: form.dataset.revision, names}),
-            });
-            if (!res.ok) throw Error();
-            location.reload();
-        } catch {
-            form.inert = false;
-            save.disabled = false;
-            status.textContent = tr("js_names_error");
-        }
+        await saveNames(form, names);
+    };
+}
+
+async function saveNames(form, names) {
+    const save = form.querySelector('[type="submit"]');
+    const status = form.querySelector("output");
+    save.disabled = true;
+    form.inert = true;
+    status.textContent = tr("js_names_saving");
+    try {
+        const res = await fetch("project-names", {
+            method: "POST",
+            headers: {"Content-Type": "application/json", "X-Project-Names": "1"},
+            body: JSON.stringify({revision: form.dataset.revision, names}),
+        });
+        if (!res.ok) throw Error();
+        location.reload();
+    } catch {
+        form.inert = false;
+        save.disabled = false;
+        status.textContent = tr("js_names_error");
+    }
+}
+
+function bindProjectEditor(dialog) {
+    const form = dialog.querySelector("form");
+    const input = form.querySelector("input");
+    const save = form.querySelector('[type="submit"]');
+    const bulk = document.querySelector("#project-names");
+    let key, original;
+    input.oninput = () => {
+        save.disabled = !input.value.trim() || input.value.trim() === original;
+    };
+    dialog.oncancel = (event) => {
+        if (form.inert) event.preventDefault();
+    };
+    form.querySelector('[type="button"]').onclick = () => dialog.close();
+    for (const button of document.querySelectorAll(".edit-project")) {
+        button.onclick = () => {
+            key = button.dataset.key;
+            // Keep any pending bulk edits intact on the project names page.
+            if (bulk) {
+                const field = [...bulk.querySelectorAll("[data-pid]")].find(
+                    el => el.dataset.pid === key
+                );
+                const details = field.closest("details");
+                if (details) details.open = true;
+                document.body.classList.remove("opened");
+                if (!field.value && button.dataset.name) {
+                    field.value = button.dataset.name;
+                    field.dispatchEvent(new Event("input", {bubbles: true}));
+                }
+                field.focus();
+                field.select();
+                return;
+            }
+            const missing = button.dataset.missing === "1";
+            original = missing ? "" : button.dataset.name;
+            input.value = button.dataset.name;
+            form.querySelector("small").hidden = !missing || !input.value;
+            form.querySelector("output").textContent = "";
+            input.oninput();
+            dialog.showModal();
+            input.select();
+        };
+    }
+    form.onsubmit = async (e) => {
+        e.preventDefault();
+        if (!save.disabled) await saveNames(form, {[key]: input.value.trim()});
     };
 }

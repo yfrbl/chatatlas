@@ -9,13 +9,14 @@ import tempfile
 import threading
 import time
 import zipfile
+from io import BytesIO
 from pathlib import Path
 
 from flask import Flask, abort, g, request, send_file
 from werkzeug.serving import WSGIRequestHandler, make_server
 
 from . import server as runtime
-from .archive import apply_projects, convert, git, load
+from .archive import apply_projects, convert, git, key, load
 from .deletion import clear_archive, remove
 from .importer import Progress, choose_folder, folder_preview, receive, screen, unpack
 from .language import language, preferred, tr
@@ -399,6 +400,51 @@ def create_app(
                 file.absolute(),
                 mimetype=mime,
                 as_attachment=mime == "application/octet-stream",
+                etag=False,
+            )
+
+    @app.get(prefix + "conversation.md")
+    def download_markdown():
+        cid = request.args.get("id", "")
+        try:
+            branch = int(request.args.get("branch", "0"))
+        except ValueError:
+            abort(400)
+        version = request.args.get("version")
+        with lock:
+            chat = m["chats"].get(cid)
+            if not chat:
+                abort(404)
+            if not 0 <= branch <= len(chat["branches"]):
+                abort(400)
+            folder = "chats/" + key(cid)
+            if version:
+                if (
+                    branch
+                    or version
+                    not in git(
+                        root, "log", "--format=%H", "--", folder + "/conversation.json"
+                    ).splitlines()
+                ):
+                    abort(404)
+                data = subprocess.check_output(
+                    ["git", "-C", root, "show", f"{version}:{folder}/conversation.md"]
+                )
+            else:
+                rel = chat["branches"][branch - 1] if branch else "conversation.md"
+                if branch and not re.fullmatch(r"branches/[a-f0-9]{20}\.md", rel):
+                    abort(404)
+                path = root / folder / rel
+                if path.resolve() != path or not path.is_file():
+                    abort(404)
+                data = path.read_bytes()
+            title = re.sub(r"[^\w .()-]", "_", chat["title"])[:60].strip(" .")
+            suffix = f"-{version[:8]}" if version else f"-{branch}" if branch else ""
+            return send_file(
+                BytesIO(data),
+                mimetype="text/markdown",
+                as_attachment=True,
+                download_name=f"{title or 'chat'}{suffix}.md",
                 etag=False,
             )
 

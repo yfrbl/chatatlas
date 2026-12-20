@@ -112,15 +112,23 @@ def rename_plan(manifest, names):
     for cid, chat in manifest["chats"].items():
         if chat["project_id"]:
             groups.setdefault(chat["project_id"], []).append(cid)
+    aliases = {
+        chat["project"]
+        for chat in manifest["chats"].values()
+        if not chat["project_id"] and chat["project"] != "Ohne Projekt"
+    } - groups.keys()
     plan = {}
     for pid, name in names.items():
         if (
-            pid not in groups
+            (pid not in groups and pid not in aliases)
             or not isinstance(name, str)
             or not 1 <= len(name.strip()) <= 200
             or not name.strip().isprintable()
-            or name.strip() == pid
+            or (pid in groups and name.strip() == pid)
         ):
             raise ValueError(tr("invalid_request"))
-        plan[pid] = {"name": name.strip(), "ids": groups[pid]}
+        if pid in aliases:
+            plan[pid] = {"name": name.strip(), "alias": True}
+        else:
+            plan[pid] = {"name": name.strip(), "ids": groups[pid]}
     return plan
