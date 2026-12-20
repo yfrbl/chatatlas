@@ -32,6 +32,14 @@ class ProjectNamesTest(unittest.TestCase):
             self.assertIn(b"Private chat", client.get("/?names=1").data)
             from chatatlas.archive import git
 
+            info = load(root)["chats"]["a"]
+            markdown = root / info["folder"] / "conversation.md"
+            with markdown.open("ab") as out:
+                out.write(b"One\r\nTwo\rThree\n")
+            git(root, "add", "--", str(markdown))
+            git(root, "-c", "user.name=Test", "-c", "user.email=test@localhost",
+                "commit", "-qm", "Preserve mixed line endings")
+            original = markdown.read_bytes().split(b"\n---\n\n", 1)[1]
             data = {
                 "names": {"g-p-1": "Research"},
                 "revision": git(root, "rev-parse", "HEAD"),
@@ -46,6 +54,7 @@ class ProjectNamesTest(unittest.TestCase):
             self.assertEqual(post().status_code, 400)
             del data["names"]["unknown"]
             self.assertEqual(post().status_code, 200)
+            self.assertEqual(markdown.read_bytes().split(b"\n---\n\n", 1)[1], original)
             self.assertEqual(post().status_code, 409)
             self.assertEqual(
                 client.get("/project-names.json").json,

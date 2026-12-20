@@ -20,6 +20,8 @@ ChatAtlas übernimmt nur die Inhalte deiner Importe. Exportiere regelmäßig, so
 
 ![Ein fiktiver Chat über eine Arbeitswoche mit freiem Freitag](images/archive-light.png)
 
+Die Screenshots zeigen 2.610 synthetische Chats in einem Archiv mit 40 Projekten. [Projektordner ansehen](images/projects.png) · [Aktivitätsübersicht ansehen](images/overview.png)
+
 Mit `uv run --locked chatatlas demo` im Projektordner kannst du zehn erfundene Chats ausprobieren. Die Demo läuft schreibgeschützt und verwendet keine privaten Exporte. Mit Ctrl+C beenden.
 
 Der bisherige Befehl `chatgpt-archive` funktioniert weiterhin und verwendet dasselbe Archiv.

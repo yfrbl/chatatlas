@@ -42,7 +42,7 @@ ChatAtlas only saves what you import. Export regularly while you have access and
   <img width="100%" src="docs/images/en/archive-light.png" alt="How I work, a fictional conversation about keeping Fridays free for family.">
 </picture>
 
-<sub>Actual viewer with fictional data. The viewer supports English and German. Your conversations keep their original language.</sub>
+<sub>Synthetic archive with 2,610 chats and 40 projects. The viewer supports English and German. Your conversations keep their original language.</sub>
 
 </div>
 
@@ -85,6 +85,8 @@ Open **History** on a chat that changed between imports. Choose a dated revision
 Search by a phrase from the answer, even if it never appeared in the title. Open a result to jump to the highlighted message. The arrows move between matching messages, including across pages in long conversations.
 
 ### Explore your archive
+
+[Browse a sample project folder](docs/images/en/projects.png) to see how related conversations stay together. If the export includes a project ID without its name, you can name the folder under **Project names**.
 
 | Activity and models | Codex sessions |
 | --- | --- |

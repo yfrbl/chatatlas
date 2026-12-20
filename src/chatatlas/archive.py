@@ -854,10 +854,11 @@ def apply_projects(root, projects, *, names_only=False):
                 write(stage / folder / "metadata.json", dump(info))
                 for rel in ["conversation.md", *info["branches"]]:
                     path = folder / rel
-                    header, sep, body = (root / path).read_text().partition("\n---\n\n")
-                    meta = json.loads(header.removeprefix("---\n"))
+                    header, sep, body = (root / path).read_bytes().partition(b"\n---\n\n")
+                    meta = json.loads(header.removeprefix(b"---\n"))
                     meta.update(project_id=pid, project=name)
-                    write(stage / path, "---\n" + dump(meta).rstrip() + sep + body)
+                    (stage / path).parent.mkdir(parents=True, exist_ok=True)
+                    (stage / path).write_bytes(b"---\n" + dump(meta).rstrip().encode("utf-8") + sep + body)
         save_catalog(stage, m)
         for file in stage.rglob("*"):
             if file.is_file():
