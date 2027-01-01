@@ -1,5 +1,5 @@
 FROM ghcr.io/astral-sh/uv:0.9.18@sha256:5713fa8217f92b80223bc83aac7db36ec80a84437dbc0d04bbc659cae030d8c9 AS uv
-FROM python:3.14-alpine3.25@sha256:9d944bbbe74e157fd2489f44c5217fdf29c5edde90a11f1a99626570ae0ce193 AS builder
+FROM python:3.15-alpine3.25@sha256:13776e2caf0d34b5e76aedb7cec8682d4912b694e2cfda15ec7391124c1d211b AS builder
 COPY --from=uv /uv /usr/local/bin/uv
 WORKDIR /app
 COPY pyproject.toml uv.lock ./
@@ -7,7 +7,7 @@ RUN uv sync --frozen --extra server --no-install-project --no-dev --no-cache
 COPY README.md LICENSE NOTICE COMMERCIAL-LICENSE.md ./
 COPY src/ ./src/
 RUN uv sync --frozen --extra server --no-editable --no-dev --no-cache && .venv/bin/python -c "import sqlite3; sqlite3.connect(':memory:').execute('create virtual table t using fts5(x)')"
-FROM python:3.14-alpine3.25@sha256:9d944bbbe74e157fd2489f44c5217fdf29c5edde90a11f1a99626570ae0ce193 AS runtime
+FROM python:3.15-alpine3.25@sha256:13776e2caf0d34b5e76aedb7cec8682d4912b694e2cfda15ec7391124c1d211b AS runtime
 # Prefer stable packages. The aarch64 mirror currently lacks the SQLite fix.
 # Pin only the signed fallback APK, never enable a rolling repository.
 RUN set -eu; \
